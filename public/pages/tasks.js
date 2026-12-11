@@ -4889,6 +4889,7 @@ async function onFilterSheetClick(e, container) {
   if (chip.dataset.filter === 'creator') {
     const val = chip.dataset.value;
     state.filters.creator = val ? Number(val) : null;
+    if (state.filters.creator) saveRecentFilter(state.filters);
     renderFilters(container);
     renderTaskList(container);
     return;
@@ -5114,6 +5115,16 @@ function getRecentFilters() {
   const knownCategories = stale.categories ? null : new Set(state.categories.map((c) => c.key));
   const knownTags       = stale.tags       ? null : new Set(state.allTags.map((entry) => entry.tag.toLowerCase()));
   const knownUsers      = stale.users      ? null : new Set(state.users.map((u) => String(u.id)));
+  // Ersteller bleibt ein Ersteller, auch wenn das Mitglied deaktiviert wurde -
+  // `/tasks/meta/options` nennt nur AKTIVE Mitglieder, aber die Aufgaben eines
+  // deaktivierten Erstellers stehen weiter mit seiner `created_by`. Dieselbe
+  // geladene Liste, aus der die Chips selbst ihre Namen ziehen (oben,
+  // `creatorMap`), zaehlt deshalb mit: nur wer dort GAR NICHT auftaucht, UND
+  // kein aktives Mitglied ist, ist wirklich geloescht (Codex-Review zu #2451).
+  const knownCreators   = new Set(
+    /** @type {Array<{ created_by?: number }>} */ (state.tasks)
+      .map((t) => t.created_by).filter(Boolean).map(String)
+  );
 
   const beschnitten = sets
     .map((f) => ({
@@ -5123,10 +5134,9 @@ function getRecentFilters() {
       // Tag-Vergleich kleingeschrieben, wie ueberall sonst in dieser Datei
       // (`hasTagFilter`): der Server behaelt die Schreibweise des Anlegens.
       tags:        knownTags ? f.tags.filter((tag) => knownTags.has(String(tag).toLowerCase())) : f.tags,
-      // Ersteller ist ein Haushaltsmitglied wie "zugewiesen an" - dieselbe
-      // `knownUsers`-Pruefung, sonst brachte ein geloeschtes Mitglied einen
-      // Filter zurueck, den niemand mehr aufloesen kann (Review zu #2451).
-      creator:     knownUsers && f.creator != null && !knownUsers.has(String(f.creator)) ? null : f.creator,
+      creator:     knownUsers && f.creator != null
+        && !knownUsers.has(String(f.creator)) && !knownCreators.has(String(f.creator))
+        ? null : f.creator,
     }))
     // Ein Set, von dem nichts uebrig bleibt, ist kein Chip mehr. Es bliebe
     // sonst als leere Pille stehen und setzte beim Klick alle Filter zurueck.
@@ -6864,6 +6874,14 @@ async function ensureAwayMeta(user) {
       state.defaultPoints = Number(meta.default_points) || state.defaultPoints;
     } catch { /* Ansicht steht auch ohne - nur weniger aufgeloest, siehe die Aufrufer. */ }
   }
+  // Ersteller-Einstellung IMMER frisch (Codex-Review zu #2451): dieser Pfad
+  // laeuft nie durch `render()`, also blieb `state.showCreator` sonst bei
+  // ihrem Anfangswert `false`, oder bei einem veralteten Stand nach dem
+  // Umschalten der Einstellung, bis die Aufgabenseite selbst besucht wurde.
+  try {
+    const { data: prefs } = await api.get('/preferences');
+    state.showCreator = prefs?.tasks_show_creator === true;
+  } catch { /* alter Stand bleibt - besser das als gar keiner. */ }
   if (user) {
     state.currentUserId = user.id ?? null;
     state.isAdmin       = user.role === 'admin';
