@@ -1259,9 +1259,9 @@ test('die Ausnahmen vom Modulrecht stehen am Server, und es sind genau zwei Sort
   // Die zweite Sorte: benannte Routen für ein gekoppeltes Gerät.
   assert.ok(DISPLAY_SCOPES.includes('tasks:read'),
     'ein Display liest Aufgaben - deshalb greift die Modulregel dieser Seite auf ihm überhaupt');
-  assert.deepEqual([displayMayWrite('PATCH', '/tasks/1/status'), displayMayWrite('POST', '/rewards/redemptions')], [true, true],
+  assert.deepEqual([displayMayWrite('PATCH', '/tasks/1/status'), displayMayWrite('POST', '/rewards/redemptions'), displayMayWrite('POST', '/calendar')], [true, true, true],
     'und schreibt genau die Routen, die die Liste benennt');
-  assert.equal(DISPLAY_WRITE_ROUTES.length, 2);
+  assert.equal(DISPLAY_WRITE_ROUTES.length, 3);
 });
 
 // -------------------------------------------------------------------------

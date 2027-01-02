@@ -20,6 +20,8 @@ import { api } from '/api.js';
 import { html } from 'lit-html';
 import { installPopoverMenus, showPopoverMenuAt } from '/utils/popover-menu.ts';
 import { errorSentence } from '/utils/friendly-error.ts';
+import { reportFieldError, reportFieldErrors, constraintErrors } from '/components/form-feedback.ts';
+import { reloadAfterSave } from '/utils/reload-after-save.ts';
 import { showToast } from '/utils/toast-show.ts';
 import { draw } from '../markup.ts';
 import { todayKey } from '/shared/date.ts';
@@ -52,11 +54,12 @@ export function createEventButton() {
 
 function readForm(panel: HTMLFormElement) {
   const title = panel.querySelector<HTMLInputElement>('[name=title]')!.value.trim();
-  const date = panel.querySelector<HTMLInputElement>('[name=date]')!.value;
+  const dateField = panel.querySelector<HTMLElement & { value: string }>('[name=date]')!;
+  const date = dateField.value;
   const allDay = panel.querySelector<HTMLInputElement>('[name=all_day]')!.checked;
   const time = panel.querySelector<HTMLInputElement>('[name=time]')!.value;
   const personId = Number(panel.querySelector<HTMLInputElement | HTMLSelectElement>('[name=person]')!.value);
-  return { title, date, allDay, time, personId };
+  return { dateField, title, date, allDay, time, personId };
 }
 
 /**
@@ -73,7 +76,7 @@ export function wireWallCreateEvent(container: HTMLElement, wall: HTMLElement, {
     document.getElementById(WALL_CREATE_EVENT_PANEL_ID)?.remove();
     const todayIso = todayKey();
     draw(container, html`
-      <form class="popover-menu wall-popover wall-create-event" id=${WALL_CREATE_EVENT_PANEL_ID} popover
+      <form class="popover-menu wall-popover wall-create-event" id=${WALL_CREATE_EVENT_PANEL_ID} popover novalidate
             aria-labelledby="wall-create-event-title">
         <div class="popover-menu__label" id="wall-create-event-title">${t('dashboard.wallCreateEventTitle')}</div>
         <label class="form-field">
@@ -82,7 +85,7 @@ export function wireWallCreateEvent(container: HTMLElement, wall: HTMLElement, {
         </label>
         <label class="form-field">
           <span class="form-label">${t('dashboard.wallCreateEventFieldDate')}</span>
-          <input class="form-input" type="date" name="date" required .value=${todayIso}>
+          <yuvomi-datepicker class="form-input" type="date" name="date" value=${todayIso}></yuvomi-datepicker>
         </label>
         <label class="form-field form-field--inline">
           <input type="checkbox" name="all_day">
@@ -100,7 +103,7 @@ export function wireWallCreateEvent(container: HTMLElement, wall: HTMLElement, {
           </select>
         </label>` : html`<input type="hidden" name="person" .value=${String(people[0].id)}>`}
         <div class="popover-menu__actions">
-          <button type="button" class="btn btn--ghost btn--sm" data-wall-event-cancel>${t('common.cancel')}</button>
+          <button type="button" class="btn btn--secondary btn--sm" data-wall-event-cancel>${t('common.cancel')}</button>
           <button type="submit" class="btn btn--primary btn--sm">${t('common.save')}</button>
         </div>
       </form>`, 'beforeend');
@@ -114,8 +117,16 @@ export function wireWallCreateEvent(container: HTMLElement, wall: HTMLElement, {
     panel.querySelector('[data-wall-event-cancel]')?.addEventListener('click', () => panel.remove(), { signal });
     panel.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const { title, date, allDay, time, personId } = readForm(panel);
-      if (!title || !date || (!allDay && !time)) return;
+      // KEINE BROWSER-BLASEN (Critique R21): das Formular traegt `novalidate`,
+      // die Regeln des Markups melden sich am Feld. Der Datumswaehler prueft
+      // seine Eingabe nicht selbst mit (form-feedback.ts), deshalb von Hand.
+      if (reportFieldErrors(constraintErrors(panel))) return;
+      const { dateField, title, date, allDay, time, personId } = readForm(panel);
+      if (!date) { reportFieldError(dateField, t('common.required')); return; }
+      if (!allDay && !time) {
+        reportFieldError(panel.querySelector<HTMLInputElement>('[name=time]'), t('common.required'));
+        return;
+      }
       const submitBtn = panel.querySelector<HTMLButtonElement>('[type=submit]')!;
       submitBtn.disabled = true;
       try {
@@ -127,7 +138,7 @@ export function wireWallCreateEvent(container: HTMLElement, wall: HTMLElement, {
         });
         panel.remove();
         showToast(t('dashboard.wallCreateEventSaved'), 'default');
-        await refresh();
+        await reloadAfterSave(() => refresh());
       } catch (err) {
         showToast(errorSentence(err), 'danger');
       } finally {

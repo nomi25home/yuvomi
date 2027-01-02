@@ -384,6 +384,7 @@ test('displays: kept - spaces only and 128 characters in UTF-16 units stay the h
 const NOT_A_BOOLEAN = [
   { path: 'body/show_screensaver', rule: 'type' },
   { path: 'body/device_settings', rule: 'required' },
+  { path: 'body/can_create_calendar_event', rule: 'required' },
   { path: 'body', rule: 'anyOf' },
 ];
 
@@ -405,6 +406,7 @@ test('displays: PATCH takes a real boolean and complete device settings', async 
   assertRefused(await call('PATCH', `/displays/${id}`, { json: {} }), [
     { path: 'body/show_screensaver', rule: 'required' },
     { path: 'body/device_settings', rule: 'required' },
+    { path: 'body/can_create_calendar_event', rule: 'required' },
     { path: 'body', rule: 'anyOf' },
   ]);
   assertRefused(await call('PATCH', `/displays/${id}`), [{ path: 'body', rule: 'required' }]);

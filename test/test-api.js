@@ -940,6 +940,7 @@ const REASONS_PASSED_THROUGH = new Map([
   ['routes/tasks/status.ts: actor.reason', { sites: 1, at403: [['acting_person_no_access', 'services/display-acting.js']],
     why: 'displayActingPerson: 400 ohne Grund oder 403 mit diesem' }],
   ['routes/rewards.js: actor.reason', { sites: 1, at403: [['acting_person_no_access', 'services/display-acting.js']], why: 'displayActingPerson, wie in tasks/status.ts' }],
+  ['routes/calendar/crud/events.ts: actor.reason', { sites: 1, at403: [['acting_person_no_access', 'services/display-acting.js']], why: 'displayActingPerson, wie in tasks/status.ts (#4280)' }],
   ['routes/health/fasting.js: error.reason', { sites: 1, at403: [
     ['FASTING_CAPABILITY_REQUIRED', 'services/fasting.js'], ['FASTING_SUBJECT_FORBIDDEN', 'services/fasting.js'],
     ['FASTING_ACK_FORBIDDEN', 'services/fasting.js'], ['FASTING_SETTINGS_FORBIDDEN', 'services/fasting.js'],
