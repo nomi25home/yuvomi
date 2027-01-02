@@ -87,6 +87,8 @@ export interface OverviewSession {
   wallMode: boolean;
   /** Who may tick a task off on this wall; empty unless it is a paired display (#3475). */
   wallPeople: WallPerson[];
+  /** Who this display may create a calendar event for; empty unless the switch is on (#4280). */
+  wallEventPeople: WallPerson[];
   memo: OverviewMemo | null;
   head: SessionHead | null;
   mountSteps: () => FirstStepsHandle;
@@ -104,6 +106,8 @@ export interface OverviewSession {
   weatherPrefs: WeatherPrefs | null;
   weatherAutoLocate: boolean;
   screensaverEnabled: boolean;
+  /** Whether an administrator has switched on creating calendar events for this display (#4280). */
+  mayCreateCalendarEvent: boolean;
   currency: string;
   visibleMealTypes: readonly string[];
   loadFailed: boolean;

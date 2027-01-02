@@ -219,6 +219,13 @@ peopleRouter.get('/people', validateRequest(), (req, res) => {
       avatar_data: row.avatar_data,
       can_tick_off: admin || modules.tasks === 'write',
       can_redeem: (admin || modules.rewards === 'write') && isEnrolled(d, row.id),
+      // #4280: wer ein Display fuer sich einen Termin anlegen lassen darf -
+      // dieselbe Rechteaufloesung wie die beiden Flaggen daneben, nicht das
+      // Schreibrecht des Displays selbst (das hat ein Display fuer Kalender
+      // nicht, siehe DISPLAY_SCOPES). Ob DIESES Display ueberhaupt anlegen
+      // darf, ist die Schalterfrage aus `/preferences`
+      // (`display_may_create_calendar_event`), nicht Teil dieser Zeile.
+      can_create_event: admin || modules.calendar === 'write',
     };
   });
   res.json({ data });
@@ -254,7 +261,8 @@ router.use(requireAdmin);
 router.get('/', validateRequest(), (_req, res) => {
   const database = db.get();
   const rows = database.prepare(`
-    SELECT u.id, u.display_name, u.avatar_color, da.created_at, da.show_screensaver, da.device_settings
+    SELECT u.id, u.display_name, u.avatar_color, da.created_at, da.show_screensaver, da.device_settings,
+           da.can_create_calendar_event
       FROM users u
       JOIN display_accounts da ON da.user_id = u.id
      ORDER BY u.display_name
@@ -263,6 +271,7 @@ router.get('/', validateRequest(), (_req, res) => {
     ...row,
     show_screensaver: row.show_screensaver === 1,
     device_settings: parseDisplayDeviceSettings(row.device_settings),
+    can_create_calendar_event: row.can_create_calendar_event === 1,
     devices: listDisplayDevices(database, row.id),
   }));
   // `area_modules` steht NEBEN der Liste, nicht in jedem Eintrag: es ist eine
@@ -312,12 +321,12 @@ router.post('/', validateRequest(), (req, res) => {
       .run(userId, req.authUserId || null);
   });
 
-  return res.status(201).json({ data: { id: userId, display_name: displayName, show_screensaver: false, device_settings: null, devices: [] } });
+  return res.status(201).json({ data: { id: userId, display_name: displayName, show_screensaver: false, device_settings: null, can_create_calendar_event: false, devices: [] } });
 });
 
 /**
- * Central display options (#1766, #2436).
- * Body: { show_screensaver?: boolean, device_settings?: { night_from, night_until, idle_seconds, show_clock, cover_photo, night_only? } }
+ * Central display options (#1766, #2436, #4280).
+ * Body: { show_screensaver?: boolean, device_settings?: { night_from, night_until, idle_seconds, show_clock, cover_photo, night_only? }, can_create_calendar_event?: boolean }
  *
  * DIE WAHL TRIFFT EIN ADMINISTRATOR, NICHT DAS TABLETT. Ein Display aendert
  * keine Einstellungen; diese Route liegt hinter `requireAdmin` wie alles hier,
@@ -338,6 +347,7 @@ router.patch('/:id', validateRequest(), (req, res) => {
   const body = req.body || {};
   const hasScreensaver = Object.hasOwn(body, 'show_screensaver');
   const hasSettings = Object.hasOwn(body, 'device_settings');
+  const hasCreateEvent = Object.hasOwn(body, 'can_create_calendar_event');
   const settings = hasSettings ? normalizeDisplayDeviceSettings(body.device_settings) : null;
   if (hasSettings && !settings) return res.status(400).json({ error: 'Invalid device_settings.', code: 400 });
   const fields = []; const values = []; const data = { id };
@@ -347,6 +357,10 @@ router.patch('/:id', validateRequest(), (req, res) => {
   }
   if (hasSettings) {
     fields.push('device_settings = ?'); values.push(JSON.stringify(settings)); data.device_settings = settings;
+  }
+  if (hasCreateEvent) {
+    fields.push('can_create_calendar_event = ?'); values.push(body.can_create_calendar_event ? 1 : 0);
+    data.can_create_calendar_event = body.can_create_calendar_event;
   }
   const result = db.get().prepare(`UPDATE display_accounts SET ${fields.join(', ')} WHERE user_id = ?`).run(...values, id);
   if (result.changes === 0) return res.status(404).json({ error: 'Display not found.', code: 404, reason: 'displays_display_not_found' });

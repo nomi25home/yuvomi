@@ -62,6 +62,7 @@ import {
 } from '../../../services/calendar-occurrence-overrides.js';
 import { isAdminRequest } from '../../../middleware/require-admin.js';
 import { gateRefusalNow } from '../../../middleware/gate-now.js';
+import { displayActingPerson, isDisplayRequest } from '../../../services/display-acting.js';
 import {
   ASSIGNED_USERS_SQL,
   getUserId,
@@ -241,6 +242,120 @@ function foreignOccurrenceFields(req: any, event: any) {
   };
 }
 
+// #4280: genau die Felder, die das Formular an der Wand anbietet. Alles
+// andere ist eine 400, nicht ein still ignoriertes Feld - dieselbe Haltung
+// wie die uebrige Allowlist dieses Moduls (DISPLAY_PREFERENCE_KEYS,
+// DISPLAY_WRITE_ROUTES): was hier fehlt, faellt weg.
+const DISPLAY_EVENT_FIELDS = new Set(['title', 'start_datetime', 'all_day', 'assigned_to']);
+
+/**
+ * POST /api/v1/calendar von einem gekoppelten Display (#4280).
+ *
+ * EIN EIGENER, KURZER WEG, NICHT DER GROSSE OBEN. Die allgemeine Route dieser
+ * Datei kennt Anhaenge, CalDAV-/Google-/Outlook-Ziele, lokale Kalender und
+ * Serien - nichts davon darf ein Display je anlegen, und der Versuch, all das
+ * mit einem Zweig abzuschalten, waere selbst die Flaeche, die ein Fehler dort
+ * ausnutzen koennte. Diese Route liest deshalb gar nicht aus den Feldern der
+ * allgemeinen Pruefung, sondern nur aus den vieren, die die Wand anbietet.
+ *
+ * DER SCHALTER UND DIE PERSON SIND DIE ROUTE, NICHT DIE ALLOWLIST DER GATES.
+ * `DISPLAY_WRITE_ROUTES` (display-scopes.js) laesst den Pfad fuer JEDES Display
+ * durch - sie beantwortet nur, ob er ueberhaupt erreichbar ist, dieselbe
+ * Bauart wie bei den zwei aelteren Schreibrouten. Ob DIESES Display gerade
+ * darf, entscheidet `req.displayMayCreateCalendarEvent`
+ * (`display_accounts.can_create_calendar_event`, Migration 336, Standard aus);
+ * ob die GEWAEHLTE PERSON darf, entscheidet `displayActingPerson()` - dieselbe
+ * Pruefung wie beim Abhaken und bei der Einloesung (#1209).
+ *
+ * DER TERMIN IST IMMER HAUSHALTSSICHTBAR (#4280): `visibility` steht nicht in
+ * der Allowlist, die Zeile traegt `'all'` fest. Ein Display, das einen
+ * privaten Termin anlegen koennte, waere ein Termin, den am Ende niemand sieht
+ * - am wenigsten die Person, fuer die er gedacht war.
+ *
+ * `created_by` ist die GEWAEHLTE PERSON, nicht das Geraetekonto: der Termin
+ * entsteht "in ihrem Namen" (Formulierung des Tickets), und `calendar_events`
+ * hat anders als `rewards_redemptions` keine zweite Spalte fuer "wer hat es
+ * angestossen". Der Unterschied zum Abhaken/Beantragen ist bewusst: dort
+ * bleibt die Buchung ehrlich, weil eine zweite Spalte existiert; hier gaebe es
+ * sie nicht zu pflegen, ohne eine Spalte zu erfinden, die das Ticket nicht
+ * verlangt.
+ */
+async function handleDisplayEventCreate(req: any, res: any) {
+  const database = db.get();
+  if (req.displayMayCreateCalendarEvent !== true) {
+    return res.status(403).json({
+      error: 'This display may not create calendar events.',
+      code: 403,
+      reason: 'display_action',
+    });
+  }
+  const extraFields = Object.keys(req.body || {}).filter((key) => !DISPLAY_EVENT_FIELDS.has(key));
+  if (extraFields.length) {
+    return res.status(400).json({
+      error: `A paired display can only send ${[...DISPLAY_EVENT_FIELDS].join(', ')}. Refused: ${extraFields.join(', ')}.`,
+      code: 400,
+      reason: 'display_field_not_allowed',
+    });
+  }
+  const vTitle = str(req.body.title, 'title', { max: MAX_TITLE });
+  const zoneOpts = { to: 'wall' as const, zone: householdTimeZone(database), allDay: !!req.body.all_day };
+  const vStart = datetime(req.body.start_datetime, 'start_datetime', true, zoneOpts);
+  const checks = [vTitle, vStart];
+  if (collectErrors(checks).length) return sendValidationErrors(res, checks);
+
+  const personIds = parseAssignedTo(req.body.assigned_to);
+  if (!personIds.length) {
+    return res.status(400).json({
+      error: 'A paired display must name the person the event is for.',
+      code: 400,
+    });
+  }
+  for (const personId of personIds) {
+    const actor = displayActingPerson(database, req, personId, 'calendar');
+    if (!actor.ok) {
+      return res.status(actor.status).json({
+        error: actor.error, code: actor.status, ...(actor.reason ? { reason: actor.reason } : {}),
+      });
+    }
+  }
+  const strangers = newNonMembers(database, personIds);
+  if (strangers.length) return res.status(400).json({ error: nonMemberMessage(strangers), code: 400 });
+
+  const firstUid = personIds[0];
+  const eventId = withTx(database, () => {
+    const result = database.prepare(`
+      INSERT INTO calendar_events
+        (title, start_datetime, all_day, assigned_to, created_by, visibility, series_authored)
+      VALUES (?, ?, ?, ?, ?, 'all', 1)
+    `).run(vTitle.value, vStart.value, req.body.all_day ? 1 : 0, firstUid, firstUid);
+    setEventAssignments(database, result.lastInsertRowid, personIds, {
+      mayWidenAttachment: false,
+      previous: null,
+    });
+    return result.lastInsertRowid;
+  });
+
+  const event = db.get().prepare(`
+      SELECT e.*,
+             u_assigned.display_name AS assigned_name,
+             u_assigned.avatar_color AS assigned_color,
+             u_created.display_name  AS creator_name,
+             ${ASSIGNED_USERS_SQL}
+      FROM calendar_events e
+      LEFT JOIN users u_assigned ON u_assigned.id = e.assigned_to
+      LEFT JOIN users u_created  ON u_created.id  = e.created_by
+      WHERE e.id = ?
+    `).get(eventId);
+
+  res.status(201).json({ data: serializeEvent(event, {
+    viewer: documentViewer(req),
+    database: db.get(),
+    actorId: getUserId(req),
+    isAdmin: isAdminRequest(req),
+    master: event,
+  } as any) });
+}
+
 function registerEventCreateRoute(router: any) {
   // POST /api/v1/calendar
   // Neuen Termin anlegen.
@@ -248,8 +363,17 @@ function registerEventCreateRoute(router: any) {
   //         all_day?, location?, color?, icon?, assigned_to?,
   //         recurrence_rule?, countdown? }
   // Response: { data: Event }
+  //
+  // EIN GEKOPPELTES DISPLAY NIMMT EINEN EIGENEN, KURZEN WEG (#4280): siehe
+  // handleDisplayEventCreate() oben. Die Pruefung steht vor `validateRequest()`
+  // absichtlich nicht - das Display-Schema ist eine echte Teilmenge des
+  // allgemeinen (CalendarEventCreateInput), jedes Feld, das die Allowlist
+  // zulaesst, besteht auch dessen Form. Was die Allowlist ablehnt, ist damit
+  // eine eigene 400 dieser Route, nicht die des Schemas - und die Meldung kann
+  // sagen, WELCHES Feld es war.
   // --------------------------------------------------------
   router.post('/', refuseUploadWithoutDocumentsWrite, validateRequest(), async (req: any, res: any) => {
+    if (isDisplayRequest(req)) return handleDisplayEventCreate(req, res);
     let stagedUpload: any;
     const database = db.get();
     try {

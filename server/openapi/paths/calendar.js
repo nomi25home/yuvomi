@@ -184,7 +184,7 @@ function calendarEventListPaths() {
         operationId: 'createCalendarEvent',
         tag: 'Calendar',
         stateChanging: true,
-        description: 'Supports optional document-storage attachments via `attachment_name`, `attachment_mime`, `attachment_size`, and `attachment_data` (base64 data URL). New attachments are linked through `attachment_document_id`; legacy events may still return `attachment_data`. Set `target_caldav_account_id` and `target_caldav_calendar_url` to push the event to a CalDAV calendar (omit or null for a local-only event).' + ATTACHMENT_RIGHTS + DATETIME_INPUT + END_BEFORE_START_INPUT + SERIES_END_INPUT + UNREADABLE_INPUT,
+        description: 'Supports optional document-storage attachments via `attachment_name`, `attachment_mime`, `attachment_size`, and `attachment_data` (base64 data URL). New attachments are linked through `attachment_document_id`; legacy events may still return `attachment_data`. Set `target_caldav_account_id` and `target_caldav_calendar_url` to push the event to a CalDAV calendar (omit or null for a local-only event).' + ATTACHMENT_RIGHTS + DATETIME_INPUT + END_BEFORE_START_INPUT + SERIES_END_INPUT + UNREADABLE_INPUT + ' A paired wall display reaches this route too, and only this one of the writing routes (#4280), and only where an administrator has switched it on for that display (`can_create_calendar_event`, off by default; otherwise 403 `display_action`). For a display the body accepts only `title`, `start_datetime`, `all_day` and `assigned_to` - every other field of this schema, including `visibility`, `recurrence_rule`, any attachment field and any sync target, is refused with 400 `display_field_not_allowed`, naming the field, rather than silently dropped. `assigned_to` is required for a display and is the person chosen on the device (as for ticking off a task, #1209): each id must be a household member with write access to the Calendar module, checked the same way as there, and the event is created in that person\'s name and is always visible to the whole household (`visibility: \'all\'`).',
         requestBody: jsonBody('#/components/schemas/CalendarEventCreateInput'),
         responses: {
           201: {
@@ -193,7 +193,7 @@ function calendarEventListPaths() {
           },
           400: { $ref: '#/components/responses/BadRequest' },
           401: { $ref: '#/components/responses/Unauthorized' },
-          403: apiError('A new attachment without write access to the Documents module.'),
+          403: apiError('A new attachment without write access to the Documents module, or a paired display whose switch for this is off (`display_action`).'),
           409: apiError(`The ${STORAGE_CHANGED_TEXT}`),
           500: { $ref: '#/components/responses/InternalServerError' },
         },

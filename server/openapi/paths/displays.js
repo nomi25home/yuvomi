@@ -7,7 +7,7 @@ export function displaysPaths() {
       get: op({
         summary: 'List wall displays and their paired devices',
         tag: 'Displays',
-        description: 'Admin only. A display is a `users` row of its own kind (#1208, DECISIONS entry 4): not a household member, without a password, and unable to sign in with a username and password or through SSO. This list is the exact counterpart of the member predicate - it shows only the accounts every list of people leaves out. Each entry carries `device_settings` (null until saved, otherwise night_from/night_until, idle_seconds, show_clock and cover_photo; #2436), `show_screensaver` (whether the display may show the photo screensaver, #1766) and its devices with "last seen" and, for a revoked one, the moment it was revoked; no secret is ever returned. Beside `data` the answer carries `area_modules`: the modules a paired display reads besides the overview itself, derived from its fixed scope list.',
+        description: 'Admin only. A display is a `users` row of its own kind (#1208, DECISIONS entry 4): not a household member, without a password, and unable to sign in with a username and password or through SSO. This list is the exact counterpart of the member predicate - it shows only the accounts every list of people leaves out. Each entry carries `device_settings` (null until saved, otherwise night_from/night_until, idle_seconds, show_clock and cover_photo; #2436), `show_screensaver` (whether the display may show the photo screensaver, #1766), `can_create_calendar_event` (whether the display may create a calendar event for a chosen person, #4280) and its devices with "last seen" and, for a revoked one, the moment it was revoked; no secret is ever returned. Beside `data` the answer carries `area_modules`: the modules a paired display reads besides the overview itself, derived from its fixed scope list.',
       }),
       post: withValidationRefusal(op({
         summary: 'Create a wall display',
@@ -81,7 +81,7 @@ export function displaysPaths() {
     },
     '/api/v1/displays/{id}': {
       patch: withValidationRefusal(op({
-        summary: 'Manage a wall display’s night hours and screensaver',
+        summary: 'Manage a wall display’s night hours, screensaver and calendar switch',
         tag: 'Displays',
         stateChanging: true,
         params: [idParam('id', 'Display ID')],
@@ -93,7 +93,11 @@ export function displaysPaths() {
               schema: {
                 type: 'object',
                 minProperties: 1,
-                anyOf: [{ properties: { show_screensaver: { type: 'boolean' } }, required: ['show_screensaver'] }, { properties: { device_settings: { type: 'object' } }, required: ['device_settings'] }],
+                anyOf: [
+                  { properties: { show_screensaver: { type: 'boolean' } }, required: ['show_screensaver'] },
+                  { properties: { device_settings: { type: 'object' } }, required: ['device_settings'] },
+                  { properties: { can_create_calendar_event: { type: 'boolean' } }, required: ['can_create_calendar_event'] },
+                ],
                 properties: {
                   device_settings: {
                     type: 'object', additionalProperties: false,
@@ -111,12 +115,16 @@ export function displaysPaths() {
                     type: 'boolean',
                     description: 'Whether this display may show the photo screensaver. Off by default.',
                   },
+                  can_create_calendar_event: {
+                    type: 'boolean',
+                    description: 'Whether this display may create a calendar event for a chosen household member through POST /calendar (#4280). Off by default; no other write route of the calendar module opens with it.',
+                  },
                 },
               },
             },
           },
         },
-        description: 'Admin only (#1766, #2436). Supply show_screensaver, a complete device_settings object, or both. Invalid values reject the whole change with 400. Device options are returned by GET /displays and only to that tablet in GET /preferences as display_device_settings. Until first saved, device_settings is null and local tablet choices remain active. An online visible tablet checks every 30 seconds and on resume; night/idle apply then and clock/cover apply on the next screensaver start. A display changes no settings itself, so whether it shows the photo screensaver is chosen here, per display, and off by default. While it is off the display\'s requests to `/screensaver/photos` and `/screensaver/photos/{id}` are refused at the scope gate; the change applies from the tablet\'s next request. Only a real boolean is accepted.',
+        description: 'Admin only (#1766, #2436, #4280). Supply show_screensaver, a complete device_settings object, can_create_calendar_event, or any combination of the three. Invalid values reject the whole change with 400. `can_create_calendar_event` is whether this display may reach POST /calendar to create one event for a chosen household member; off by default, and it opens no other write route of the module. Device options are returned by GET /displays and only to that tablet in GET /preferences as display_device_settings. Until first saved, device_settings is null and local tablet choices remain active. An online visible tablet checks every 30 seconds and on resume; night/idle apply then and clock/cover apply on the next screensaver start. A display changes no settings itself, so whether it shows the photo screensaver is chosen here, per display, and off by default. While it is off the display\'s requests to `/screensaver/photos` and `/screensaver/photos/{id}` are refused at the scope gate; the change applies from the tablet\'s next request. Only a real boolean is accepted.',
       })),
       delete: withValidationRefusal(op({
         summary: 'Delete a wall display',
@@ -143,7 +151,7 @@ export function displaysPaths() {
       get: op({
         summary: 'List the people a paired display may act for',
         tag: 'Displays',
-        description: 'For paired displays only; a signed-in person gets 403 and uses GET /api/v1/family/members instead. Returns the household members (#1207) with name, colour and picture, plus `can_tick_off` and `can_redeem`, which say whether that person may write the Tasks module and whether they may write Rewards and take part in them. The contact details that /family/members carries are deliberately absent: a tablet hangs in the open, and a picker needs a face and a name, not a phone number. The two flags follow the same permission resolution the write routes apply, so the picker never offers someone the next call would refuse (#1209).',
+        description: 'For paired displays only; a signed-in person gets 403 and uses GET /api/v1/family/members instead. Returns the household members (#1207) with name, colour and picture, plus `can_tick_off`, `can_redeem` and `can_create_event` (#4280), which say whether that person may write the Tasks module, whether they may write Rewards and take part in them, and whether they may write the Calendar module. The contact details that /family/members carries are deliberately absent: a tablet hangs in the open, and a picker needs a face and a name, not a phone number. The three flags follow the same permission resolution the write routes apply, so the picker never offers someone the next call would refuse (#1209, #4280). `can_create_event` alone does not mean this display may create an event at all - see `display_may_create_calendar_event` in GET /preferences for the per-display switch.',
       }),
     },
     '/api/v1/displays/{id}/devices/{deviceId}/revoke': {

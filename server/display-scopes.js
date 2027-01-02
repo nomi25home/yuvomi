@@ -54,14 +54,17 @@ export const DISPLAY_SCOPES = Object.freeze([
 ]);
 
 /**
- * Die beiden Schreibrouten, die ein gekoppeltes Display erreichen darf (#1209).
+ * Die drei Schreibrouten, die ein gekoppeltes Display erreichen darf (#1209,
+ * #4280).
  *
  * WAS DAS DISPLAY DAMIT TUN KANN, und nichts sonst: eine Aufgabe fuer eine am
- * Geraet gewaehlte Person abhaken, und fuer sie eine Einloesung beantragen. Beide
- * Routen tragen die eigentliche Regel selbst - dass eine Person benannt sein
- * muss, dass sie ein Haushaltsmitglied ist, dass sie das Modul ueberhaupt darf
- * und dass die Aufgabe haushaltssichtbar ist. Diese Liste beantwortet nur die
- * vorgelagerte Frage, ob der Pfad ueberhaupt zu erreichen ist.
+ * Geraet gewaehlte Person abhaken, fuer sie eine Einloesung beantragen, und -
+ * nur wenn ein Administrator es fuer dieses eine Display eingeschaltet hat -
+ * einen Termin fuer sie anlegen. Alle drei Routen tragen die eigentliche Regel
+ * selbst - dass eine Person benannt sein muss, dass sie ein Haushaltsmitglied
+ * ist, dass sie das Modul ueberhaupt darf und dass die Aufgabe bzw. der Termin
+ * haushaltssichtbar ist. Diese Liste beantwortet nur die vorgelagerte Frage,
+ * ob der Pfad ueberhaupt zu erreichen ist.
  *
  * DIE MUSTER SIND ENG, NICHT BEQUEM. `\d+` und nicht `[^/]+`: eine Kennung ist
  * eine Zahl, und was keine ist, hat an dieser Stelle nichts verloren. Kein
@@ -75,9 +78,19 @@ export const DISPLAY_SCOPES = Object.freeze([
  * einer Einloesung (`PATCH /rewards/redemptions/:id`) steht bewusst nicht hier:
  * die Freigabe bleibt, wo der Haushalt sie hingelegt hat.
  */
+// Der dritte Eintrag (#4280) folgt derselben Bauart: eine exakte Route statt
+// eines Scopes, aus demselben Grund wie die ersten zwei - `calendar:write`
+// oeffnete auch Bearbeiten, Loeschen und jede andere Schreibroute des Moduls.
+// DIESE LISTE SAGT NUR, OB DER PFAD UEBERHAUPT ERREICHBAR IST. Ob ein Display
+// einen Termin wirklich anlegen darf - der Administrator hat es fuer dieses
+// eine Display eingeschaltet (`display_accounts.can_create_calendar_event`,
+// Migration 336, Standard aus) - prueft die Route selbst, genau wie sie schon
+// die gewaehlte Person prueft: dieselbe Stelle traegt beide Regeln, statt eine
+// zweite Liste hier nebenbei zu pflegen.
 export const DISPLAY_WRITE_ROUTES = Object.freeze([
   Object.freeze({ method: 'PATCH', pattern: /^\/tasks\/\d+\/status$/ }),
   Object.freeze({ method: 'POST', pattern: /^\/rewards\/redemptions$/ }),
+  Object.freeze({ method: 'POST', pattern: /^\/calendar$/ }),
 ]);
 
 /** Die Module daraus, ohne Zugriffsart - fuer die Rechteaufloesung. */
@@ -212,6 +225,10 @@ export const DISPLAY_PREFERENCE_KEYS = Object.freeze([
   'tasks_subtasks_expanded', 'tasks_show_creator',
   'holiday_show_public', 'holiday_show_school', 'holiday_public_color', 'holiday_school_color',
   'screensaver_enabled', 'display_device_settings',
+  // Ob DIESES Display einen Termin anlegen darf (#4280) - dieselbe Ableitung
+  // wie `screensaver_enabled`, berechnet in server/routes/preferences.js aus
+  // `display_accounts.can_create_calendar_event`.
+  'display_may_create_calendar_event',
 ]);
 
 /** Die Antwort auf das, was ein Display sehen darf - Reihenfolge egal. */

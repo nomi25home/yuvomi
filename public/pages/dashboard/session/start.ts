@@ -44,6 +44,7 @@ import { maybeUpdateAutoLocation } from '../weather.ts';
 import { ONBOARDING_KEY, maybeHintCustomize, showOnboarding } from '../onboarding.ts';
 import { createPhoneProgramFit } from '../today/cockpit.ts';
 import { loadWallPeople } from '../wall/tick-off.ts';
+import { loadWallEventPeople } from '../wall/create-event.ts';
 import { html, nothing } from 'lit-html';
 
 export function phase1(ses: OverviewSession): typeof STOP | void {
@@ -66,6 +67,7 @@ export function phase1(ses: OverviewSession): typeof STOP | void {
   // Router bereits an der Wurzel vermerkt (utils/wall-mode.ts).
   ses.wallMode = isWallActive();
   ses.wallPeople = [];
+  ses.wallEventPeople = [];
 
   // Ein frischer Stand von eben zeichnet sofort (`_overviewMemo`, oben) - dann
   // gibt es kein Skelett: der Inhalt steht, bevor der Browser ein Bild malt.
@@ -224,6 +226,7 @@ export function phase1(ses: OverviewSession): typeof STOP | void {
 
 export async function phase2(ses: OverviewSession): Promise<typeof STOP | void> {
   ses.screensaverEnabled = false;
+  ses.mayCreateCalendarEvent = false;
   ses.currency = 'EUR';
   ses.visibleMealTypes = MEAL_ORDER;
   ses.loadFailed = false;
@@ -246,8 +249,8 @@ export async function phase2(ses: OverviewSession): Promise<typeof STOP | void> 
     // Aus dem gemerkten Stand dieselben vier Antworten - samt der Slices, die
     // er schon traegt (die ensure*-Aufrufe unten fragen dann nichts; die
     // stille Nachfrage danach holt sie neu, siehe refreshDashboardData).
-    const [dashRes, weatherRes, prefsRes, remindersRes, wallPeople] = ses.memo
-      ? [ses.memo.data, ses.memo.weatherRes, { data: ses.memo.prefs }, ses.memo.data.pendingReminders, null]
+    const [dashRes, weatherRes, prefsRes, remindersRes, wallPeople, wallEventPeople] = ses.memo
+      ? [ses.memo.data, ses.memo.weatherRes, { data: ses.memo.prefs }, ses.memo.data.pendingReminders, null, null]
       : await Promise.all([
         api.get(ses.overviewRequest(layoutHintQuery('/dashboard'))),
         api.get(`/weather?lang=${encodeURIComponent(getLocale())}`).catch(() => ({ data: null })),
@@ -257,6 +260,7 @@ export async function phase2(ses: OverviewSession): Promise<typeof STOP | void> 
         (takeStartPreferences() ?? api.get('/preferences')).catch(() => { ses.arrangementUnknown = true; return { data: {} }; }),
         loadPendingReminders(ses.overviewRequest),
         ses.wallMode ? loadWallPeople(ses.user) : null,
+        ses.wallMode ? loadWallEventPeople(ses.user) : null,
       ]);
     // Ueberholt oder verlassen, waehrend die Antworten unterwegs waren (#977):
     // dieser Aufbau gehoert niemandem mehr und faesst die Flaeche nicht an.
@@ -267,6 +271,7 @@ export async function phase2(ses: OverviewSession): Promise<typeof STOP | void> 
     primeMealTypeNames(prefsRes?.data);
     ses.data         = dashRes;
     ses.wallPeople   = wallPeople ?? [];
+    ses.wallEventPeople = wallEventPeople ?? [];
     ses.firstSteps.update(Array.isArray(ses.data?.users) ? ses.data.users.length : null);
     /* Die Zahlen an den Nav-Zielen und Modulkacheln kommen aus derselben
      * Antwort (#868). Sie hier hereinzureichen spart die zweite Aggregation,
@@ -323,6 +328,7 @@ export async function phase2(ses: OverviewSession): Promise<typeof STOP | void> 
       rememberLayoutHint(ses.widgetConfig, dashboardQuery(ses.widgetConfig), drawnSpanOf);
     }
     ses.screensaverEnabled = Boolean(prefsRes.data?.screensaver_enabled);
+    ses.mayCreateCalendarEvent = Boolean(prefsRes.data?.display_may_create_calendar_event);
     ses.currency     = prefsRes.data?.currency ?? 'EUR';
     ses.visibleMealTypes = normalizeVisibleMealTypes(prefsRes.data?.visible_meal_types);
     // Ein gemerkter Stand behaelt seine Zeit: er ist nicht frischer, weil er

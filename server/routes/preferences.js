@@ -149,6 +149,10 @@ router.get('/', validateRequest(), (req, res) => {
   // A derived flag (#1766): true when Immich is configured and, for a
   // paired display, when an admin has switched the screensaver on for it.
   data.screensaver_enabled = isScreensaverEnabled() && (req.authMethod !== 'display' || req.displayShowsScreensaver === true);
+  // Derived like the flag above (#4280): whether THIS display may reach
+  // POST /calendar to create an event. `false` for anyone who is not a
+  // paired display - the wall's own entry point reads this, not a human page.
+  data.display_may_create_calendar_event = req.authMethod === 'display' && req.displayMayCreateCalendarEvent === true;
   // Derived like the flag above (#4201): does this person need the sheet "AI apps"?
   data.ai_apps_visible = seesAiApps(db.get(), req.authUserId);
   // EIN WANDTABLETT BEKOMMT NUR DEN DARSTELLUNGSTEIL (#1208). Diese Antwort

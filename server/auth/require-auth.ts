@@ -47,6 +47,7 @@ type DisplayDevice = {
   deviceId: number;
   showScreensaver?: boolean;
   deviceSettings?: unknown;
+  mayCreateCalendarEvent?: boolean;
   refreshCookie?: boolean;
 };
 /** Die Zeile aus `users`, die `loginPayload` beantwortet. */
@@ -214,6 +215,10 @@ export function createRequireAuth({ sessionStore }: { sessionStore: BetterSQLite
         req.displayDeviceId = device.deviceId;
         req.displayShowsScreensaver = device.showScreensaver === true;
         req.displayDeviceSettings = device.deviceSettings;
+        // Ob DIESES Display einen Termin anlegen darf (#4280) - dieselbe Wahl
+        // eines Administrators wie der Bildschirmschoner, nur fuer die
+        // Schreibroute `POST /calendar`.
+        req.displayMayCreateCalendarEvent = device.mayCreateCalendarEvent === true;
         // DIE OFFLINE-FRIST RUECKT MIT JEDEM KONTAKT VOR (Folge von #2293). Der
         // Service Worker legt sie neben die gecachten Listen; `/auth/me` nennt
         // denselben Wert als `sessionExpiresAt`. Begruendung und Dauer bei

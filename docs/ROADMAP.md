@@ -82,10 +82,12 @@ dashboard (#885), calendar names instead of "event" (#988), themes from design-t
 - **Decided.** No switch whose only job is to hide one button: the entry into wall mode is
   always visible, shipped in v2.60.0 that way on purpose (#915). Colours first for themes,
   fonts as a separate feature (#972). The display account (#913) may act, but only for a
-  person chosen on the device and only to tick off tasks and request redemptions; it signs in
-  as a device an admin pairs, never with a password. It shipped in three steps: one member
-  predicate in v2.67.0 (#1207), then in v2.68.0 the paired display on top of it (#1208) and its
-  two actions (#1209), with "who did it" on tasks (#1205).
+  person chosen on the device and only to tick off tasks, request redemptions and - where an
+  admin has switched it on for that one display - create a calendar event; it signs in as a
+  device an admin pairs, never with a password. It shipped in four steps: one member predicate
+  in v2.67.0 (#1207), then in v2.68.0 the paired display on top of it (#1208) and its first two
+  actions (#1209), with "who did it" on tasks (#1205), and the third action, creating a calendar
+  event, behind its own per-display switch (#4280).
 - **Open.** Configurable widgets on the wall, the expensive half of #915.
 
 ## A different week

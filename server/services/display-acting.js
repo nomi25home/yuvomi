@@ -1,7 +1,8 @@
 /**
  * Modul: Fuer wen ein Wandtablett handelt (#1209)
- * Zweck: Die eine Pruefung, die beide Display-Handlungen teilen - abhaken und
- *        eine Einloesung beantragen -, bevor sie in die jeweilige Route laufen.
+ * Zweck: Die eine Pruefung, die alle drei Display-Handlungen teilen - abhaken,
+ *        eine Einloesung beantragen und einen Termin anlegen (#4280) -, bevor
+ *        sie in die jeweilige Route laufen.
  * Abhaengigkeiten: household-members (das Mitglieder-Praedikat aus #1207),
  *        server/authorize/ (die Modulrechte der GEWAEHLTEN Person: der Akteur
  *        ohne Request und `authorize(actor, 'write', { module })`).
@@ -26,7 +27,9 @@ import { actorForUser, authorize } from '../authorize/index.ts';
 // The modules a display acts in. authorize() denies by list, so a key outside the
 // permission catalog would pass it; a key that is not one of these is refused here,
 // as it was when this file compared the resolved level itself.
-const ACTING_MODULES = new Set(['tasks', 'rewards']);
+// 'calendar' joined the two original modules with #4280: creating one event for a
+// chosen person, the same three-part check as tasks and rewards.
+const ACTING_MODULES = new Set(['tasks', 'rewards', 'calendar']);
 
 /**
  * Handelt dieser Request als gekoppeltes Display?
@@ -76,7 +79,7 @@ export function isDisplayRequest(req) {
  * @param {ReturnType<typeof import('../db.js').get>} db
  * @param {object} req
  * @param {*} rawId  die gewaehlte Person, wie sie im Rumpf ankam
- * @param {'tasks'|'rewards'} moduleKey
+ * @param {'tasks'|'rewards'|'calendar'} moduleKey
  * @returns {{ ok: true, userId: number, status?: undefined } | { ok: false, status: number, error: string, reason?: string }}
  */
 export function displayActingPerson(db, req, rawId, moduleKey) {

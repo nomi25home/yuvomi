@@ -225,8 +225,8 @@ test('GET /displays/people liefert die Mitglieder, ohne ihre Kontaktdaten', asyn
   const lea = names.find((p) => p.id === LEA);
   assert.deepEqual(
     Object.keys(lea).sort(),
-    ['avatar_color', 'avatar_data', 'can_redeem', 'can_tick_off', 'display_name', 'id'],
-    'keine Spalte mehr als diese sechs',
+    ['avatar_color', 'avatar_data', 'can_create_event', 'can_redeem', 'can_tick_off', 'display_name', 'id'],
+    'keine Spalte mehr als diese sieben (#4280: can_create_event dazu)',
   );
 });
 

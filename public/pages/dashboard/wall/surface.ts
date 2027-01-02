@@ -15,6 +15,7 @@ import type { WeatherData } from '../weather.ts';
 import { draw, foreign } from '../markup.ts';
 import { wallMenuOpen, wireWallTickOff } from './tick-off.ts';
 import type { WallPerson } from './tick-off.ts';
+import { createEventButton, wireWallCreateEvent } from './create-event.ts';
 
 /* DIE WAND HAELT DEN EINEN HISTORY-MARKER (#1559). Zurueck beendete sie nicht:
  * es gab keinen Eintrag und keinen `popstate`-Handler, in der installierten App
@@ -74,16 +75,23 @@ export function releaseWallMarker() {
  * Einpassen stand zuerst als lose Zeile in `rebuildDashboard`, und kein Test
  * merkte, wenn sie fehlte.
  */
-export function rebuildWall(container: Element, shell: HTMLElement, { data, weather, failed, updatedAt, rerender, signal, fit, screensaverEnabled = false, isDisplay = false, people = [], refresh = async () => {} }: { data: WallData | null; weather: WeatherData | null | undefined; failed?: boolean; updatedAt?: Date | null; rerender: () => void; signal: AbortSignal; fit: WallFit; screensaverEnabled?: boolean; isDisplay?: boolean; people?: WallPerson[]; refresh?: () => Promise<void> }) {
+export function rebuildWall(container: Element, shell: HTMLElement, { data, weather, failed, updatedAt, rerender, signal, fit, screensaverEnabled = false, isDisplay = false, people = [], eventPeople = [], refresh = async () => {} }: { data: WallData | null; weather: WeatherData | null | undefined; failed?: boolean; updatedAt?: Date | null; rerender: () => void; signal: AbortSignal; fit: WallFit; screensaverEnabled?: boolean; isDisplay?: boolean; people?: WallPerson[]; eventPeople?: WallPerson[]; refresh?: () => Promise<void> }) {
   // Der stille Neuaufbau (Minutentakt, Timer) nimmt den Fokus mit, statt ihn
   // auf <body> fallen zu lassen - dasselbe Paar wie in rebuildDashboard.
   const doc = globalThis.document;
   const { key: keepFocus } = captureRebuildFocus(shell, doc?.activeElement, doc?.body);
   const tickOff = people.length > 0;
-  draw(shell, renderWallSurface(data, weather, { failed, updatedAt, screensaverEnabled, isDisplay, tickOff }));
+  // #4280: eigene Liste, eigener Knopf - `eventPeople` ist schon auf
+  // `can_create_event` gefiltert (loadWallEventPeople), unabhaengig von der
+  // Abhak-Liste daneben.
+  const createEvent = eventPeople.length > 0;
+  draw(shell, renderWallSurface(data, weather, { failed, updatedAt, screensaverEnabled, isDisplay, tickOff, createEvent }));
   wireWallSurface(container, rerender, signal);
   const wall = container.querySelector<HTMLElement>('.wall');
-  if (wall) wireWallTickOff(container as HTMLElement, wall, { people, refresh, signal });
+  if (wall) {
+    wireWallTickOff(container as HTMLElement, wall, { people, refresh, signal });
+    wireWallCreateEvent(container as HTMLElement, wall, { people: eventPeople, refresh, signal });
+  }
   restoreFocusAfterRebuild(container, [keepFocus, takeWallFocusIntent('enter') ? '#wall-surface' : null]);
   // Die Titel unter den Gesichtern folgen dem Platz: nach jedem Aufbau von der
   // obersten Stufe hinab.
@@ -164,7 +172,7 @@ function renderWallError() {
  * sollte, keinen Timer startet, weckt der erste Zeiger auf eine schlafende
  * Wand dort nur (wall-timer.ts).
  */
-export function renderWallSurface(data: WallData | null, weather: WeatherData | null | undefined, { failed = false, loading = false, updatedAt = null, now = new Date(), screensaverEnabled = false, isDisplay = false, tickOff = false }: { failed?: boolean; loading?: boolean; updatedAt?: Date | null; now?: Date; screensaverEnabled?: boolean; isDisplay?: boolean; tickOff?: boolean } = {}) {
+export function renderWallSurface(data: WallData | null, weather: WeatherData | null | undefined, { failed = false, loading = false, updatedAt = null, now = new Date(), screensaverEnabled = false, isDisplay = false, tickOff = false, createEvent = false }: { failed?: boolean; loading?: boolean; updatedAt?: Date | null; now?: Date; screensaverEnabled?: boolean; isDisplay?: boolean; tickOff?: boolean; createEvent?: boolean } = {}) {
   // Der Kuechentimer (#844). Er wird auch im Lade- und Fehlerzustand gebaut: er
   // haengt an nichts, was geladen werden koennte, und ein laufender Timer, der
   // beim naechsten Netzfehler verschwaende, waere schlimmer als gar keiner.
@@ -205,7 +213,8 @@ export function renderWallSurface(data: WallData | null, weather: WeatherData | 
       <div class="wall__foot" data-toast-keepout>
         ${stamp}
         ${timer.controls ? foreign(timer.controls) : nothing}
-        <div class="wall__foot-end">${screensaverEnabled && !timer.display ? html`
+        <div class="wall__foot-end">${createEvent && !timer.display ? createEventButton() : nothing}
+          ${screensaverEnabled && !timer.display ? html`
           <button type="button" class="wall__foot-btn wall__foot-btn--icon" id="wall-screensaver-start"
                   aria-label=${t('dashboard.wallScreensaverStart')}
                   title=${t('dashboard.wallScreensaverStart')}>

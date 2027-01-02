@@ -41,6 +41,7 @@ type Display = {
   devices?: DisplayDevice[] | null;
   device_settings?: Record<string, unknown> | null;
   show_screensaver?: boolean;
+  can_create_calendar_event?: boolean;
 };
 type ErrorBox = Pick<HTMLElement, 'textContent' | 'hidden'>;
 type EventList = { addEventListener(type: string, listener: (event: Event) => unknown): void };
@@ -233,6 +234,18 @@ export function renderDisplay(display: Display) {
           'data-name': display.display_name,
         },
       })}
+      ${settingSwitchRowTemplate({
+        label: t('settings.displayCreateEventLabel'),
+        checked: display.can_create_calendar_event === true,
+        icon: 'calendar-plus',
+        description: t('settings.displayCreateEventHint'),
+        descriptionId: `display-create-event-hint-${display.id}`,
+        attrs: {
+          id: `display-create-event-${display.id}`,
+          'data-display-create-event': display.id,
+          'data-name': display.display_name,
+        },
+      })}
       </div>
       ${renderDeviceSettings(display)}
       <div class="settings-token-output" data-display-code="${display.id}" hidden>
@@ -422,6 +435,35 @@ export function bindDisplayScreensaverSwitches(list: EventList, errorEl: ErrorBo
   });
 }
 
+/**
+ * Der Schalter "Termine anlegen" je Display (#4280). Dieselbe Mechanik wie der
+ * Bildschirmschoner-Schalter daneben: wirkt sofort, springt bei einer
+ * gescheiterten Anfrage zurueck. Exported so a future test:display-* suite can
+ * drive the real handler, wie bei bindDisplayScreensaverSwitches.
+ */
+export function bindDisplayCreateEventSwitches(list: EventList, errorEl: ErrorBox | null, { onGone }: { onGone?: (err: unknown) => void } = {}) {
+  list.addEventListener('change', async (event) => {
+    const toggle = (event.target as Element).closest?.<HTMLInputElement>('[data-display-create-event]');
+    if (!toggle) return;
+    clearError(errorEl);
+    const on = toggle.checked;
+    toggle.disabled = true;
+    try {
+      await api.patch(`/displays/${toggle.dataset.displayCreateEvent}`, { can_create_calendar_event: on });
+      showToast(
+        t(on ? 'settings.displayCreateEventOn' : 'settings.displayCreateEventOff', { name: toggle.dataset.name }),
+        'success',
+      );
+    } catch (err) {
+      toggle.checked = !on;
+      showError(errorEl, errorSentence(err));
+      if (isGone(err)) onGone?.(err);
+    } finally {
+      toggle.disabled = false;
+    }
+  });
+}
+
 function bindEvents(container: HTMLElement) {
   const form = container.querySelector<HTMLFormElement>('#display-form');
   const list = container.querySelector<HTMLElement>('#display-list');
@@ -471,6 +513,7 @@ function bindEvents(container: HTMLElement) {
 
   installPopoverMenus(list);
   bindDisplayScreensaverSwitches(list, errorEl, { onGone: reloadGone });
+  bindDisplayCreateEventSwitches(list, errorEl, { onGone: reloadGone });
   bindDisplayDeviceSettings(list, { onGone: (err) => { showError(errorEl, errorSentence(err)); reloadGone(); } });
 
   list.addEventListener('click', async (event) => {

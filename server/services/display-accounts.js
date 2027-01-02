@@ -397,7 +397,8 @@ export function redeemPairingCode(db, rawCode, { label = null } = {}) {
 export function authenticateDisplayDevice(db, token) {
   if (!token || typeof token !== 'string') return null;
   const row = db.prepare(`
-    SELECT d.id, d.user_id, d.cookie_refreshed_at, da.show_screensaver, da.device_settings
+    SELECT d.id, d.user_id, d.cookie_refreshed_at, da.show_screensaver, da.device_settings,
+           da.can_create_calendar_event
       FROM display_devices d
       JOIN display_accounts da ON da.user_id = d.user_id
      WHERE d.token_hash = ? AND d.revoked_at IS NULL
@@ -426,10 +427,15 @@ export function authenticateDisplayDevice(db, token) {
   // Bildschirmschoners nur damit durch.
   const showScreensaver = row.show_screensaver === 1;
   const deviceSettings = parseDisplayDeviceSettings(row.device_settings);
-  if (dbModule.isRestoreRunning()) return { userId: row.user_id, deviceId: row.id, refreshCookie: false, showScreensaver, deviceSettings };
+  // `mayCreateCalendarEvent` ist dieselbe Art Wahl wie `showScreensaver`, nur
+  // fuer eine Schreibroute statt einer Leseroute (#4280, Migration 336): der
+  // Gate in `display-scopes.js`/die Route selbst lassen `POST /calendar` nur
+  // damit durch.
+  const mayCreateCalendarEvent = row.can_create_calendar_event === 1;
+  if (dbModule.isRestoreRunning()) return { userId: row.user_id, deviceId: row.id, refreshCookie: false, showScreensaver, deviceSettings, mayCreateCalendarEvent };
   const refreshCookie = cookieRefreshDue(row.cookie_refreshed_at, seen);
   db.prepare('UPDATE display_devices SET last_seen_at = ? WHERE id = ?').run(seen, row.id);
-  return { userId: row.user_id, deviceId: row.id, refreshCookie, showScreensaver, deviceSettings };
+  return { userId: row.user_id, deviceId: row.id, refreshCookie, showScreensaver, deviceSettings, mayCreateCalendarEvent };
 }
 
 /**

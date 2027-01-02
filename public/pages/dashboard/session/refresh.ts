@@ -9,6 +9,7 @@ import { localizeEventLists } from '../events.ts';
 import { setCountdownAvailability } from '../widgets.ts';
 import { expandIn } from '/utils/collapse.ts';
 import { loadWallPeople } from '../wall/tick-off.ts';
+import { loadWallEventPeople } from '../wall/create-event.ts';
 
 export function installRefresh(ses: OverviewSession): void {
   /** The day whose "today" and "tomorrow" are on screen. */
@@ -42,10 +43,11 @@ export function installRefresh(ses: OverviewSession): void {
       // Die Erinnerungen haengen an nichts davon: sie laufen neben der
       // Uebersicht, nicht danach - nach einer Blatt-Aktion wartet die Flaeche
       // sonst eine Runde laenger auf ihren neuen Stand.
-      const [{ data: fresh, fromCache }, pendingReminders, wallPeople] = await Promise.all([
+      const [{ data: fresh, fromCache }, pendingReminders, wallPeople, wallEventPeople] = await Promise.all([
         api.getWithSource(ses.overviewRequest(query)),
         loadPendingReminders(ses.overviewRequest),
         ses.wallMode ? loadWallPeople(ses.user) : null,
+        ses.wallMode ? loadWallEventPeople(ses.user) : null,
       ]);
       if (ses.signal.aborted) return;
       // The service worker's copy is older than what is on screen, or the same (#3936).
@@ -59,6 +61,7 @@ export function installRefresh(ses: OverviewSession): void {
       }
       localizeEventLists(fresh);
       if (wallPeople) ses.wallPeople = wallPeople;
+      if (wallEventPeople) ses.wallEventPeople = wallEventPeople;
       // DIE EIGENEN SLICES WERDEN NEU GEHOLT, NICHT WEITERGEREICHT. /dashboard
       // liefert Zyklus (owner-only), Dienstplan und Abfuhr nie mit, und ein
       // Refresh darf sie nicht auf „nie geladen" zurueckwerfen - nur

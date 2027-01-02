@@ -48,10 +48,15 @@ export function tickButton(taskId: number | string, title: Markup) {
   return html`<button type="button" class="wall-tick" data-task-id=${String(taskId)} aria-haspopup="menu">${title}</button>`;
 }
 
-/** Is the menu that asks for the person open? Then Escape belongs to it, not to the wall. */
+/**
+ * Is a wall popover open - the person menu here, or the "add event" panel of
+ * create-event.ts (#4280)? Then Escape belongs to it, not to the wall. Shared
+ * by class (`wall-popover`), not by id: one function for every wall popover,
+ * so a third one needs no change here.
+ */
 export function wallMenuOpen(): boolean {
   try {
-    return Boolean(globalThis.document?.getElementById?.(MENU_ID)?.matches(':popover-open'));
+    return Boolean(globalThis.document?.querySelector?.('.wall-popover:popover-open'));
   } catch {
     return false; // no popover API, no open popover
   }
@@ -95,7 +100,7 @@ export function wireWallTickOff(container: HTMLElement, wall: HTMLElement, { peo
     const title = button.textContent!.trim();
     document.getElementById(MENU_ID)?.remove();
     draw(container, html`
-      <div class="popover-menu wall-tick-menu" id=${MENU_ID} popover role="menu" aria-labelledby="wall-tick-question">
+      <div class="popover-menu wall-popover wall-tick-menu" id=${MENU_ID} popover role="menu" aria-labelledby="wall-tick-question">
         <div class="popover-menu__label" id="wall-tick-question">${t('tasks.doneByPick', { title })}</div>
         ${people.map((person) => html`
           <button type="button" role="menuitem" class="popover-menu__item" data-id=${String(person.id)}

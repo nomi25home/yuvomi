@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A paired wall tablet can create a calendar event for a chosen person** (#4280). An administrator
+  switches it on under Settings > Wall tablets, per display and off by default. The display offers one
+  entry for it in wall mode, only while the switch is on; choosing who it is for works the same way as
+  ticking off a task. The person has to be a household member with write access to the calendar, and
+  the event is created in their name and is always visible to the whole household. The wall's form takes
+  only a title, a day, a time or "all day", and the person - nothing else, so no private event, no
+  attachment, no series and no connected calendar ever reaches the server this way.
+
 ## [2.105.0] - 2027-01-02
 
 ### Added

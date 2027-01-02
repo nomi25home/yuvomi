@@ -95,6 +95,7 @@
       "contact_name_order": "given_first",
       "ai_connect_enabled": false,
       "screensaver_enabled": false,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -193,6 +194,7 @@
       "contact_name_order": "given_first",
       "ai_connect_enabled": false,
       "screensaver_enabled": false,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -229,7 +231,8 @@
       "holiday_public_color": "#FF3B30",
       "holiday_school_color": "#34C759",
       "screensaver_enabled": false,
-      "display_device_settings": null
+      "display_device_settings": null,
+      "display_may_create_calendar_event": false
      }
     }
    }
@@ -406,6 +409,7 @@
       "contact_name_order": "family_first",
       "ai_connect_enabled": true,
       "screensaver_enabled": true,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -580,6 +584,7 @@
       "contact_name_order": "family_first",
       "ai_connect_enabled": true,
       "screensaver_enabled": true,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -650,7 +655,8 @@
        "show_clock": false,
        "cover_photo": true,
        "night_only": false
-      }
+      },
+      "display_may_create_calendar_event": false
      }
     }
    }
@@ -750,6 +756,7 @@
       "contact_name_order": "given_first",
       "ai_connect_enabled": false,
       "screensaver_enabled": false,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -848,6 +855,7 @@
       "contact_name_order": "given_first",
       "ai_connect_enabled": false,
       "screensaver_enabled": false,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -882,7 +890,8 @@
       "holiday_public_color": "red",
       "holiday_school_color": "",
       "screensaver_enabled": false,
-      "display_device_settings": null
+      "display_device_settings": null,
+      "display_may_create_calendar_event": false
      }
     }
    }
@@ -998,6 +1007,7 @@
       "contact_name_order": "given_first",
       "ai_connect_enabled": false,
       "screensaver_enabled": false,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -1112,6 +1122,7 @@
       "contact_name_order": "given_first",
       "ai_connect_enabled": false,
       "screensaver_enabled": false,
+      "display_may_create_calendar_event": false,
       "ai_apps_visible": false
      }
     }
@@ -1164,7 +1175,8 @@
       "holiday_public_color": "#FF3B30",
       "holiday_school_color": "#34C759",
       "screensaver_enabled": false,
-      "display_device_settings": null
+      "display_device_settings": null,
+      "display_may_create_calendar_event": false
      }
     }
    }

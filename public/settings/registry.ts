@@ -415,6 +415,7 @@ export const SETTINGS_SECTIONS = freezeEntries<SettingsSection>([
     options: [
       'settings.displayPairingCodeLabel',
       'settings.displayScreensaverLabel',
+      'settings.displayCreateEventLabel',
     ],
     adminOnly: true,
     loader: () => import('/settings/pages/admin-displays.ts'),

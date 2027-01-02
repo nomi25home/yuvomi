@@ -82,7 +82,10 @@ test('the real page wires the switch to the list', async () => {
     querySelector: (selector) => nodes[selector] ?? null,
   };
   await page.render(/** @type {any} */ (container));
-  assert.equal(list.handlers.change?.length, 1, 'render() binds exactly one change handler on the list');
+  // Two as of #4280: this switch's own handler and the "create calendar
+  // event" switch's (bindDisplayCreateEventSwitches), each guarded by its own
+  // `closest()` so a change on one toggle never reaches the other's patch.
+  assert.equal(list.handlers.change?.length, 2, 'render() binds one change handler per display switch');
 
   patches.length = 0;
   toasts.length = 0;
