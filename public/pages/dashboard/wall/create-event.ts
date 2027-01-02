@@ -22,12 +22,10 @@ import { installPopoverMenus, showPopoverMenuAt } from '/utils/popover-menu.ts';
 import { errorSentence } from '/utils/friendly-error.ts';
 import { showToast } from '/utils/toast-show.ts';
 import { draw } from '../markup.ts';
+import { todayKey } from '/shared/date.ts';
 import type { WallPerson } from './tick-off.ts';
 
-export type { WallPerson };
-
-/** Shared with tick-off.ts's `wallMenuOpen()`, which looks for this class, not an id. */
-export const WALL_CREATE_EVENT_PANEL_ID = 'wall-create-event-panel';
+const WALL_CREATE_EVENT_PANEL_ID = 'wall-create-event-panel';
 
 /**
  * Who this display may create an event for; empty for everyone who is not a paired
@@ -73,7 +71,7 @@ export function wireWallCreateEvent(container: HTMLElement, wall: HTMLElement, {
 
   const openForm = (point: { x: number; y: number }) => {
     document.getElementById(WALL_CREATE_EVENT_PANEL_ID)?.remove();
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = todayKey();
     draw(container, html`
       <form class="popover-menu wall-popover wall-create-event" id=${WALL_CREATE_EVENT_PANEL_ID} popover
             aria-labelledby="wall-create-event-title">
@@ -139,7 +137,7 @@ export function wireWallCreateEvent(container: HTMLElement, wall: HTMLElement, {
     showPopoverMenuAt(panel, point);
   };
 
-  wall.querySelector('#wall-create-event-start')?.addEventListener('click', (event: MouseEvent) => {
+  wall.querySelector<HTMLElement>('#wall-create-event-start')?.addEventListener('click', (event: MouseEvent) => {
     const button = event.currentTarget as HTMLElement;
     const rect = button.getBoundingClientRect();
     openForm({ x: rect.left, y: rect.bottom });

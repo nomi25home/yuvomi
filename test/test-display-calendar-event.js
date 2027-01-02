@@ -40,6 +40,7 @@ await fetch(`${BASE}/api/v1/auth/setup`, {
   body: JSON.stringify({ username: 'admin', display_name: 'Admin', password: 'adminpass123' }),
 });
 
+/** @param {string} username @param {string} password */
 async function login(username, password) {
   const res = await fetch(`${BASE}/api/v1/auth/login`, {
     method: 'POST',
@@ -52,19 +53,25 @@ async function login(username, password) {
   return { cookie, csrfToken: me.csrfToken };
 }
 
+/** @param {{ cookie: string, csrfToken: string }} session */
 function as(session) {
   const headers = { 'Content-Type': 'application/json', Cookie: session.cookie, 'X-CSRF-Token': session.csrfToken };
+  /** @param {string} method @param {string} path @param {object} [body] */
   return async (method, path, body) => {
     const res = await fetch(`${BASE}/api/v1${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
     return { status: res.status, body: await res.json().catch(() => null) };
   };
 }
 
-/** Same as test-display-actions.js: a display's write path needs the session-carried CSRF token, not just its own cookie. */
+/** Same as test-display-actions.js: a display's write path needs the session-carried CSRF token, not just its own cookie.
+ * @param {string} token */
 function asDisplay(token) {
   const jar = new Map([[DISPLAY_COOKIE, token]]);
+  /** @type {string | null} */
   let csrf = null;
+  /** @param {string} method @param {string} path @param {object} [body] */
   const send = async (method, path, body) => {
+    /** @type {Record<string, string>} */
     const headers = {
       'Content-Type': 'application/json',
       Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join('; '),
@@ -84,6 +91,7 @@ function asDisplay(token) {
     if (fresh) csrf = fresh;
     return { status: res.status, body: await res.json().catch(() => null) };
   };
+  /** @param {string} method @param {string} path @param {object} [body] */
   return async (method, path, body) => {
     if (!csrf && !['GET', 'HEAD', 'OPTIONS'].includes(method)) await send('GET', '/preferences');
     return send(method, path, body);
@@ -100,11 +108,12 @@ const paired = await fetch(`${BASE}/api/v1/displays/pair`, {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ code: issued.body.data.code }),
 });
-const displayToken = decodeURIComponent(
-  String(paired.headers.get('set-cookie') || '').match(new RegExp(`${DISPLAY_COOKIE}=([^;]+)`))[1],
-);
+const pairedCookieMatch = String(paired.headers.get('set-cookie') || '').match(new RegExp(`${DISPLAY_COOKIE}=([^;]+)`));
+assert.ok(pairedCookieMatch, 'the pairing response carries the display cookie');
+const displayToken = decodeURIComponent(pairedCookieMatch[1]);
 const display = asDisplay(displayToken);
 
+/** @param {string} username @param {string} name */
 function addMember(username, name) {
   return Number(db.prepare(`
     INSERT INTO users(username, display_name, password_hash, role, family_role)
@@ -121,6 +130,7 @@ db.prepare('INSERT INTO housekeeping_workers (user_id) VALUES (?)').run(HELFERIN
 
 const minimalBody = () => ({ title: 'Zahnarzt', start_datetime: '2099-06-01T10:00', assigned_to: [LEA] });
 
+/** @param {boolean} on */
 function switchOn(on) {
   return admin('PATCH', `/displays/${displayId}`, { can_create_calendar_event: on });
 }
@@ -139,14 +149,14 @@ test('off by default: the tablet cannot create an event', async () => {
 test('GET /displays carries the switch, and PATCH sets it per display', async () => {
   const list = await admin('GET', '/displays');
   assert.equal(list.status, 200);
-  const row = list.body.data.find((d) => d.id === displayId);
+  const row = list.body.data.find((/** @type {any} */ d) => d.id === displayId);
   assert.equal(row.can_create_calendar_event, false, 'off by default');
 
   const on = await switchOn(true);
   assert.equal(on.status, 200);
   assert.equal(on.body.data.can_create_calendar_event, true);
   const after = await admin('GET', '/displays');
-  assert.equal(after.body.data.find((d) => d.id === displayId).can_create_calendar_event, true);
+  assert.equal(after.body.data.find((/** @type {any} */ d) => d.id === displayId).can_create_calendar_event, true);
 });
 
 test('a tablet itself never reaches PATCH /displays/:id', async () => {
@@ -274,9 +284,10 @@ test('no other calendar write route opens for a display', async () => {
   const created = await display('POST', '/calendar', minimalBody());
   assert.equal(created.status, 201);
   const id = created.body.data.id;
+  /** @type {[string, string, object | undefined][]} */
   const shut = [
     ['PUT', `/calendar/${id}`, { title: 'Umbenannt', start_datetime: '2099-06-01T10:00' }],
-    ['DELETE', `/calendar/${id}`, null],
+    ['DELETE', `/calendar/${id}`, undefined],
     ['POST', `/calendar/${id}/comments`, { body: 'hallo' }],
     ['POST', `/calendar/${id}/exceptions`, {}],
     ['POST', '/calendar/calendars', { name: 'Neu' }],

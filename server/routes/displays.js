@@ -350,7 +350,9 @@ router.patch('/:id', validateRequest(), (req, res) => {
   const hasCreateEvent = Object.hasOwn(body, 'can_create_calendar_event');
   const settings = hasSettings ? normalizeDisplayDeviceSettings(body.device_settings) : null;
   if (hasSettings && !settings) return res.status(400).json({ error: 'Invalid device_settings.', code: 400 });
-  const fields = []; const values = []; const data = { id };
+  const fields = []; const values = [];
+  /** @type {{ id: number, show_screensaver?: boolean, device_settings?: object | null, can_create_calendar_event?: boolean }} */
+  const data = { id };
   if (hasScreensaver) {
     fields.push('show_screensaver = ?'); values.push(body.show_screensaver ? 1 : 0);
     data.show_screensaver = body.show_screensaver;

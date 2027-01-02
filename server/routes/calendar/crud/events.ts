@@ -328,8 +328,10 @@ async function handleDisplayEventCreate(req: any, res: any) {
         (title, start_datetime, all_day, assigned_to, created_by, visibility, series_authored)
       VALUES (?, ?, ?, ?, ?, 'all', 1)
     `).run(vTitle.value, vStart.value, req.body.all_day ? 1 : 0, firstUid, firstUid);
+    // No mayWidenAttachment: a display can never set an attachment (outside
+    // the allowlist above, and refused earlier still by
+    // refuseUploadWithoutDocumentsWrite), so there is never a document to widen.
     setEventAssignments(database, result.lastInsertRowid, personIds, {
-      mayWidenAttachment: false,
       previous: null,
     });
     return result.lastInsertRowid;
