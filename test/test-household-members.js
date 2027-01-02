@@ -48,6 +48,7 @@ const { default: rewardsRouter } = await import('../server/routes/rewards.js');
 const { default: splitRouter } = await import('../server/routes/split-expenses/index.ts');
 const { default: permissionsRouter } = await import('../server/routes/permissions.js');
 const { default: documentsRouter } = await import('../server/routes/documents/index.ts');
+const { default: operatorsRouter } = await import('../server/routes/operators.js');
 const { householdOverview } = await import('../server/services/two-factor.js');
 const { listEmailableMembers } = await import('../server/services/member-email.js');
 const { householdMemberSql, isHouseholdMember, memberOrderSql } = await import('../server/services/household-members.js');
@@ -168,6 +169,7 @@ const app = await createTasksApp({
     ['/api/v1/split-expenses', requireAuth, splitRouter],
     ['/api/v1/permissions', requireAuth, permissionsRouter],
     ['/api/v1/documents', documentsLimiter, requireAuth, documentsRouter],
+    ['/api/v1/operators', requireAuth, operatorsRouter],
   ],
 });
 const server = http.createServer(app);
@@ -405,6 +407,84 @@ test('initialsRoster: /auth/me and the login answer name every account, also a d
   });
   assert.equal(res.status, 200);
   assert.deepEqual(sorted((await res.json()).initialsRoster), ALL_NAMES, 'the login answer carries it too - the router does not ask /auth/me again');
+});
+
+// --------------------------------------------------------------------------
+// Operator (#2086): administriert, aber kein Mitglied - derselbe Ausschluss
+// wie beim Display, ueber dasselbe Praedikat.
+// --------------------------------------------------------------------------
+
+test('operator: can be created, administers the household, and appears in no member list through the predicate', async () => {
+  const createdAt = await call('POST', '/api/v1/operators', {
+    body: { username: 'op1', display_name: 'Operator One', password: 'operator-password-1', system_admin: true },
+  });
+  assert.equal(createdAt.status, 201, JSON.stringify(createdAt.body));
+  const operatorId = createdAt.body.data.id;
+  assert.equal(createdAt.body.data.system_admin, true);
+  assert.equal(createdAt.body.data.last_signed_in_at, null);
+
+  try {
+    // Das Praedikat selbst: niemals Mitglied, gleich ob mit oder ohne Admin-Flagge.
+    assert.equal(isHouseholdMember(db, operatorId), false);
+    assert.deepEqual(EVERYONE.filter((id) => isHouseholdMember(db, id)), MEMBERS, 'the existing members are unaffected');
+
+    // Jede Liste aus dem Praedikat laesst ihn aus - stellvertretend fuer
+    // "Picker, Familienliste, Pinnwand, Statistik, Erwaehnungen, Zuweisungen".
+    const members = await call('GET', '/api/v1/family/members');
+    assert.ok(!idsOf(members.body.data).includes(operatorId), 'not in the family/member picker');
+    const taskOptions = await call('GET', '/api/v1/tasks/meta/options');
+    assert.ok(!idsOf(taskOptions.body.users).includes(operatorId), 'not a task assignment candidate');
+    const assignTask = await call('POST', '/api/v1/tasks', { body: { title: 'Operator', assigned_to: [operatorId] } });
+    assertRejectsNonMember(assignTask, 'operator as assignee');
+
+    // Administriert: die users-Zeile hat die Admin-Rolle, und eine
+    // Admin-Route (hier: die Operator-Liste selbst) laesst ihn herein.
+    const asOperator = await call('GET', '/api/v1/operators', { as: operatorId });
+    assert.equal(asOperator.status, 200, 'an operator with the admin flag reaches an admin-only route');
+
+    // Erfolgreiche Anmeldung: protokolliert und auf dem Konto vermerkt.
+    actor = null;
+    const res = await fetch(`${base}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'op1', password: 'operator-password-1' }),
+    });
+    assert.equal(res.status, 200);
+    const stamp = db.prepare('SELECT last_signed_in_at FROM users WHERE id = ?').get(operatorId).last_signed_in_at;
+    assert.ok(stamp, 'last_signed_in_at is set after a successful sign-in');
+
+    // Den Admin-Schalter nehmen und wieder geben.
+    actor = ANNA;
+    const demoted = await call('PATCH', `/api/v1/operators/${operatorId}`, { body: { system_admin: false } });
+    assert.equal(demoted.status, 200);
+    assert.equal(demoted.body.data.system_admin, false);
+    const list = await call('GET', '/api/v1/operators');
+    assert.equal(list.status, 200);
+    const row = list.body.data.find((r) => r.id === operatorId);
+    assert.equal(row.system_admin, false);
+    assert.ok(row.last_signed_in_at, 'the list shows the sign-in too');
+  } finally {
+    await call('DELETE', `/api/v1/operators/${operatorId}`);
+  }
+});
+
+test('operator: access_scope is "operator", and accessScopeSql resolves it through the one predicate', async () => {
+  const created = await call('POST', '/api/v1/operators', {
+    body: { username: 'op2', display_name: 'Operator Two', password: 'operator-password-2' },
+  });
+  assert.equal(created.status, 201);
+  const operatorId = created.body.data.id;
+  try {
+    const me = await call('GET', '/api/v1/auth/me', { as: operatorId });
+    assert.equal(me.status, 200);
+    assert.equal(me.body.user.access_scope, 'operator');
+    assert.equal(me.body.user.is_household_member, false);
+    // GET /auth/users excludes operators the same way it excludes displays.
+    const users = await call('GET', '/api/v1/auth/users');
+    assert.ok(!idsOf(users.body.data).includes(operatorId), 'operators get their own management page, like displays');
+  } finally {
+    await call('DELETE', `/api/v1/operators/${operatorId}`);
+  }
 });
 
 // --------------------------------------------------------------------------

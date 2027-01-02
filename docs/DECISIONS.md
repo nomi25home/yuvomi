@@ -252,6 +252,10 @@ rather than to add a third mechanism.
   a person has two honest answers - the live-in helper is the first, the plumber who comes
   twice a year is the second - and the module is right for the first. The record-about-a-
   person case does not need an account model; it needs the module to work without billing.
+- **#2086, January 2027.** The operator: an account that administers the household (the admin
+  flag, Settings) and is never one of its members. A fourth `access_scope`, through the same
+  predicate as the others - it owns and is assigned nothing, because it is excluded from every
+  list a member could be chosen from, not because anything checks its kind before offering it.
 
 The alternative, a `persons` table with an optional `user_id` (the shape Home Assistant and
 Splitwise use), was considered and declined: every assignment, birthday, contact and balance
@@ -261,14 +265,21 @@ in this schema points at `users.id`, and a second table would make every new fea
 ### Where the rule lives
 
 - `server/services/household-members.js` - `householdMemberSql()`, the member predicate (a
-  `users` row minus staff minus guests), and `accessScopeSql()`, which resolves `access_scope`
-  per account to `family` or `split_guest`. The predicate has one form, decided in #1207: no
-  staff and no guests, in every list of members, and `npm run test:household-member-guard`
-  turns red when a new list reads `users` without it. Lists of accounts rather than members
-  stand in the guard's allowlist with a reason, among them user administration
-  (`GET /auth/users`, which no picker reads any more), sign-in, the permission matrix, API token
-  subjects, background jobs per account and the two-factor overview, which shows every account
-  because the second factor protects accounts, not membership.
+  `users` row minus staff minus guests minus operators), and `accessScopeSql()`, which resolves
+  `access_scope` per account to `family`, `split_guest`, `display` or `operator`. The predicate
+  has one form, decided in #1207: no staff, no guests and no operators, in every list of
+  members, and `npm run test:household-member-guard` turns red when a new list reads `users`
+  without it. Lists of accounts rather than members stand in the guard's allowlist with a
+  reason, among them user administration (`GET /auth/users`, which no picker reads any more),
+  sign-in, the permission matrix, API token subjects, background jobs per account and the
+  two-factor overview, which shows every account because the second factor protects accounts,
+  not membership.
+- `server/services/operator-accounts.js`, `server/routes/operators.js` - the operator's own
+  table and management route, mirroring `display-accounts.js`/`routes/displays.js` (#913): a
+  dedicated creation flow, not a flag on an existing member.
+- `server/auth/require-auth.ts` (`setupAuthSession()`) - the one place every sign-in method
+  converges, so it is also the one place that logs a successful sign-in and writes
+  `users.last_signed_in_at`, for every account kind, not only the operator.
 - Choosing follows listing (#1007, all or nothing): the routes that take people for these
   lists - task assignees, calendar attendees, budget responsibles, schedule owners, reward
   enrolment, the default assignee of a synced calendar, the Outlook account owner and the cook

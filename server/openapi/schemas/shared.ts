@@ -276,6 +276,11 @@ export const sharedSchemas = {
         format: 'date-time',
         description: 'Since when the account is deactivated, null for an active one.',
       },
+      last_signed_in_at: {
+        type: ['string', 'null'],
+        format: 'date-time',
+        description: 'When this account last completed a sign-in, for every account; null if it never has.',
+      },
       changelog_seen: {
         type: 'object',
         description: 'What the account last looked at in the changelog. Null means it never looked, which is another state than having seen everything.',

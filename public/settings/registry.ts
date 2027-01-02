@@ -420,6 +420,21 @@ export const SETTINGS_SECTIONS = freezeEntries<SettingsSection>([
     loader: () => import('/settings/pages/admin-displays.ts'),
   },
   {
+    // An operator administers the household but is never one of its members (#2086); it signs
+    // in with a username and password like any member, so every route of the sheet carries
+    // `requireAdmin` like routes/displays.js, not a separate credential flow.
+    id: 'admin-operators',
+    sheetId: 'admin-operators',
+    scope: 'household',
+    labelKey: 'settings.pageOperators',
+    descriptionKey: 'settings.pageOperatorsDescription',
+    options: [
+      'settings.operatorCreateTitle',
+    ],
+    adminOnly: true,
+    loader: () => import('/settings/pages/admin-operators.ts'),
+  },
+  {
     id: 'admin-email',
     sheetId: 'admin-email',
     scope: 'household',
@@ -994,6 +1009,7 @@ export const SETTINGS_LEAVES = freezeEntries<SettingsLeaf>([
   { id: 'admin-family', domainId: 'admin', path: '/settings/admin/family', labelKey: 'settings.pageFamilyRoles', descriptionKey: 'settings.pageFamilyRolesDescription', icon: 'users' },
   { id: 'admin-permissions', domainId: 'admin', path: '/settings/admin/permissions', labelKey: 'settings.pagePermissions', descriptionKey: 'settings.pagePermissionsDescription', icon: 'shield-check' },
   { id: 'admin-displays', domainId: 'admin', path: '/settings/admin/displays', labelKey: 'settings.pageDisplays', descriptionKey: 'settings.pageDisplaysDescription', icon: 'tablet-smartphone' },
+  { id: 'admin-operators', domainId: 'admin', path: '/settings/admin/operators', labelKey: 'settings.pageOperators', descriptionKey: 'settings.pageOperatorsDescription', icon: 'user-cog' },
   { id: 'admin-email', domainId: 'admin', path: '/settings/admin/email', labelKey: 'settings.pageEmail', descriptionKey: 'settings.pageEmailDescription', icon: 'mail' },
   { id: 'admin-backup', domainId: 'admin', path: '/settings/admin/backup', labelKey: 'settings.pageBackupRestore', descriptionKey: 'settings.pageBackupRestoreDescription', icon: 'database-backup' },
   { id: 'admin-system', domainId: 'admin', path: '/settings/admin/system', labelKey: 'settings.pageSystem', descriptionKey: 'settings.pageSystemDescription', icon: 'info' },

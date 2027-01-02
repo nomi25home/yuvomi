@@ -6,14 +6,17 @@
  * Abhaengigkeiten: server/db/tx.ts (die Verbindung kommt vom Aufrufer)
  *
  * EINE users-ZEILE IST NICHT AUTOMATISCH EIN HAUSHALTSMITGLIED (docs/DECISIONS.md,
- * Eintrag 4). Zwei Arten stehen heute daneben, das Display-Konto (#913) wird die
- * dritte:
+ * Eintrag 4). Vier Arten stehen heute daneben: Hauspersonal, Geteilte-Ausgaben-
+ * Gaeste, das Display-Konto (#913) und der Operator (#2086):
  *
  *   - **Hauspersonal** (`housekeeping_workers`) - ein Konto, damit die Person
  *     ihre eigenen Aufgaben sieht, nicht damit sie den Haushalt mitliest.
  *   - **Geteilte-Ausgaben-Gaeste** (`split_expense_guest_users`) - Externe.
  *     `server/index.js` sperrt sie aus jeder `/api/v1/*`-Route ausser
  *     `/split-expenses`.
+ *   - **Operator** (`operator_accounts`, #2086) - administriert den Haushalt,
+ *     ohne einer seiner Menschen zu sein. Derselbe Ausschluss wie beim
+ *     Display, nur dass ein Operator oft den Admin-Schalter traegt.
  *
  * JEDE LISTE VON MITGLIEDERN GEHT UEBER `householdMemberSql()`, und es gibt
  * genau EINE Fassung: ohne Personal, ohne Gaeste (entschieden am 15.09.2026,
@@ -96,7 +99,11 @@ export function householdMemberSql(alias, ...rest) {
     // users-Zeile, die kein Mensch im Haushalt ist. Diese eine Klausel nimmt es
     // aus JEDER Mitgliederliste - Zuweisungen, Teilnehmer, Geburtstage,
     // Erwaehnungen -, weil alle durch dieses Praedikat gehen (#1207).
-    + ` AND NOT EXISTS (SELECT 1 FROM display_accounts da WHERE da.user_id = ${a}.id))`;
+    + ` AND NOT EXISTS (SELECT 1 FROM display_accounts da WHERE da.user_id = ${a}.id)`
+    // Ein Operator administriert den Haushalt, ist aber keines seiner
+    // Mitglieder (#2086): derselbe Ausschluss, aus demselben Grund wie beim
+    // Wandtablett, und aus genau derselben Liste von Stellen.
+    + ` AND NOT EXISTS (SELECT 1 FROM operator_accounts oa WHERE oa.user_id = ${a}.id))`;
 }
 
 /**
@@ -275,6 +282,7 @@ export function accessScopeSql(alias) {
   const a = checkedAlias(alias);
   return `CASE`
     + ` WHEN EXISTS (SELECT 1 FROM display_accounts da WHERE da.user_id = ${a}.id) THEN 'display'`
+    + ` WHEN EXISTS (SELECT 1 FROM operator_accounts oa WHERE oa.user_id = ${a}.id) THEN 'operator'`
     + ` WHEN EXISTS (SELECT 1 FROM split_expense_guest_users sg WHERE sg.user_id = ${a}.id) THEN 'split_guest'`
     + ` ELSE 'family' END`;
 }

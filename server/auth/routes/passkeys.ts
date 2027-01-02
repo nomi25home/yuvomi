@@ -234,7 +234,7 @@ export function buildPasskeyRoutes(targetRouter: TargetRouter, { requireAuth, lo
           recoveryAvailable: twoFactor.getStatus(db.get(), user.id).recovery_remaining > 0,
         });
       }
-      await setupAuthSession(req, res, user);
+      await setupAuthSession(req, res, user, false, 'passkey');
       res.json(loginPayload(req, user));
     } catch (error) { passkeyAuthFailure(req, res, error, 'login'); }
   });

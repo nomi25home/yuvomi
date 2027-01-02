@@ -442,7 +442,7 @@ export function buildOidcRoutes(targetRouter: TargetRouter, { requireAuth }: { r
         return res.redirect(signInPath({ two_factor: '1' }, connect));
       }
 
-      await setupAuthSession(req, res, user);
+      await setupAuthSession(req, res, user, false, 'oidc');
 
       res.redirect(pathAfterSignIn(connect));
     } catch (err) {

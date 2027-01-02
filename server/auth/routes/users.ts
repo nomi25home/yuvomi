@@ -119,13 +119,13 @@ export function buildUserListRoute(targetRouter: TargetRouter, { requireAuth }: 
     // das Feld; ein Mitglieds-Token neben einem Admin-Cookie bekaeme es umgekehrt
     // zu Unrecht.
     const isAdmin = isAdminRequest(req);
-    // WANDTABLETTS STEHEN HIER NICHT (#1208). Diese Liste ist die
-    // Kontenverwaltung, und die Familien-Seite rendert jede Zeile daraus als
-    // bearbeitbares Familienmitglied - samt Familienrolle, Loeschknopf und,
-    // beim Speichern, `syncFamilyMemberArtifacts`, das dem Geraet einen Kontakt
-    // und einen Geburtstag anlegen wuerde. Ein Display ist kein Konto, das man
-    // hier verwaltet: es hat seine eigene Seite, auf der es angelegt, gekoppelt
-    // und widerrufen wird.
+    // WANDTABLETTS UND OPERATOREN STEHEN HIER NICHT (#1208, #2086). Diese
+    // Liste ist die Kontenverwaltung, und die Familien-Seite rendert jede
+    // Zeile daraus als bearbeitbares Familienmitglied - samt Familienrolle,
+    // Loeschknopf und, beim Speichern, `syncFamilyMemberArtifacts`, das dem
+    // Konto einen Kontakt und einen Geburtstag anlegen wuerde. Ein Display
+    // ist kein Konto, das man hier verwaltet, ein Operator auch nicht: beide
+    // haben ihre eigene Seite, auf der sie angelegt und entfernt werden.
     // EHEMALIGE STEHEN WEITER HIER, ANS ENDE SORTIERT UND MIT `deactivated_at`
     // (#1381). Diese Liste benennt Personen, die ein Datensatz schon speichert
     // - den Zustaendigen einer alten Aufgabe, den Ersteller eines Termins -,
@@ -145,6 +145,7 @@ export function buildUserListRoute(targetRouter: TargetRouter, { requireAuth }: 
                (CASE WHEN oidc_provider = ? THEN oidc_sub END) AS homeassistant_user_id
         FROM users
         WHERE NOT EXISTS (SELECT 1 FROM display_accounts da WHERE da.user_id = users.id)
+          AND NOT EXISTS (SELECT 1 FROM operator_accounts oa WHERE oa.user_id = users.id)
         ORDER BY ${activeAccountSql('users')} DESC, ${memberOrderSql('users')}
       `).all(OIDC_PASSWORD_SENTINEL, homeAssistantProviderKey())
       : db.get().prepare(`
@@ -152,6 +153,7 @@ export function buildUserListRoute(targetRouter: TargetRouter, { requireAuth }: 
                EXISTS(SELECT 1 FROM housekeeping_workers hw WHERE hw.user_id = users.id) AS is_worker
         FROM users
         WHERE NOT EXISTS (SELECT 1 FROM display_accounts da WHERE da.user_id = users.id)
+          AND NOT EXISTS (SELECT 1 FROM operator_accounts oa WHERE oa.user_id = users.id)
         ORDER BY ${activeAccountSql('users')} DESC, ${memberOrderSql('users')}
       `).all();
     res.json({ data: users.map(publicUser).map(memberDetailsFor(req)) });

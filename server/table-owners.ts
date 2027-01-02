@@ -174,6 +174,7 @@ export const TABLE_OWNERS: Readonly<Record<string, Owner>> = Object.freeze({
   oauth_connections: 'auth', // the consent of a person to an AI app
   oauth_records: 'auth', // codes, tokens and running requests, keys hashed
   oauth_signing_key: 'auth',
+  operator_accounts: 'auth', // an account kind, not a household member (#2086)
   outlook_accounts: 'calendar',
   outlook_calendar_selection: 'calendar',
   outlook_event_links: 'calendar',

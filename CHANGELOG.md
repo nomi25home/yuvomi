@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **An operator account administers the household without being one of its members** (#2086).
+  Settings > Household > Operators creates one with a username and password, like a wall tablet
+  (#913) rather than a member: it can reach the admin flag and Settings, but is excluded from
+  every picker, list and mention a member appears in, through the same predicate that excludes
+  staff and guests.
+- **Every account now shows when it last signed in** (#2086). User management lists it for
+  members, staff, displays and operators alike; it is written once, at the one place every
+  sign-in method converges (`setupAuthSession()`), and a sign-in also writes a log line.
+
 ## [2.105.0] - 2027-01-02
 
 ### Added

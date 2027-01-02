@@ -374,9 +374,23 @@ function signedSessionCookieValue(req: any) {
 
 /**
  * Richtet eine neue Session nach erfolgter Authentifizierung ein.
- * Wird von POST /login und GET /oidc/callback geteilt.
+ * Wird von POST /login, POST /auth/two-factor/verify, POST /passkeys/login und
+ * GET /oidc/callback geteilt.
+ *
+ * `method` benennt, WIE sich das Konto ausgewiesen hat - 'password', 'two_factor',
+ * 'passkey' oder 'oidc' - fuer den Log-Eintrag unten. Es entscheidet nichts: die
+ * Sitzung selbst kennt den Unterschied nicht, ausser ueber `mfaVerifiedAt`.
+ *
+ * EIN ERFOLGREICHER ANMELDEVORGANG WIRD PROTOKOLLIERT UND AUF DEM KONTO
+ * VERMERKT (#2086). `server/auth/routes/login.ts` loggt einen Fehlversuch
+ * schon lange; hier steht das Gegenstueck fuer den Erfolg, an der EINEN
+ * Stelle, durch die jeder Anmeldeweg geht - sonst stuende dieselbe Zeile
+ * viermal da und liefe beim naechsten Anmeldeweg auseinander. `last_signed_in_at`
+ * gilt fuer JEDES Konto, nicht nur fuer den Operator, der den Anlass gab
+ * (docs/DECISIONS.md #4): wer je "zuletzt angemeldet" fuer ein Mitglied lesen
+ * will, soll dieselbe Spalte lesen.
  */
-export function setupAuthSession(req: any, res: any, user: { id: number, role: string }, mfaVerified: boolean = false): Promise<void> {
+export function setupAuthSession(req: any, res: any, user: { id: number, role: string }, mfaVerified: boolean = false, method: string = 'password'): Promise<void> {
   return new Promise((resolve, reject) => {
     // Letzte Linie, nicht die Pruefung selbst: jeder Weg hierher fragt
     // `canSignIn` schon vorher und antwortet mit seinem eigenen Grund. Kommt
@@ -398,6 +412,11 @@ export function setupAuthSession(req: any, res: any, user: { id: number, role: s
         sameSite: 'lax',
         secure: process.env.SESSION_SECURE === 'true',
         maxAge: SESSION_MAX_AGE_MS,
+      });
+      const signedInAt = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+      db.get().prepare('UPDATE users SET last_signed_in_at = ? WHERE id = ?').run(signedInAt, user.id);
+      log.info('Sign-in succeeded', {
+        userId: user.id, method: mfaVerified && method === 'password' ? 'two_factor' : method,
       });
       resolve();
     });

@@ -176,6 +176,7 @@ export const USER_PUBLIC_COLUMNS = `
   ${memberPositionSql('users')} AS sort_order,
   ${householdMemberSql('users')} AS is_household_member,
   created_at,
+  last_signed_in_at,
   (SELECT phone FROM contacts WHERE contacts.family_user_id = users.id LIMIT 1) AS phone,
   (SELECT email FROM contacts WHERE contacts.family_user_id = users.id LIMIT 1) AS email,
   (SELECT birth_date FROM birthdays WHERE birthdays.family_user_id = users.id LIMIT 1) AS birth_date,
@@ -199,6 +200,10 @@ export function publicUser(row: any) {
     // Platzhalterjahr 2000, das kein Profil als Geburtsjahr zeigen darf.
     birth_year_unknown: row.birth_year_unknown === 1,
     created_at: row.created_at,
+    // Wann dieses Konto zuletzt erfolgreich angemeldet war, fuer jedes Konto
+    // (#2086) - `null`, solange es noch nie war. Geschrieben von
+    // `setupAuthSession()`, der einen Stelle, durch die jeder Anmeldeweg geht.
+    last_signed_in_at: row.last_signed_in_at ?? null,
     // Seit wann dieses Konto ein ehemaliges ist (#1381), sonst `null`. Die
     // Zeile bleibt, damit Urheberschaft und Salden bleiben; die Oberflaeche
     // markiert sie, statt sie zu verbergen.

@@ -4,6 +4,7 @@ import { emailPaths } from './email.js';
 import { familyPaths } from './family.js';
 import { availabilityPaths } from './availability.js';
 import { displaysPaths } from './displays.js';
+import { operatorsPaths } from './operators.js';
 import { backupPaths } from './backup.js';
 import { dashboardPaths } from './dashboard.js';
 import { tasksPaths } from './tasks.js';
@@ -46,6 +47,7 @@ export function buildPaths() {
     ...familyPaths(),
     ...availabilityPaths(),
     ...displaysPaths(),
+    ...operatorsPaths(),
     ...backupPaths(),
     ...dashboardPaths(),
     ...tasksPaths(),

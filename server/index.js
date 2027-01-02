@@ -99,6 +99,7 @@ import { connectedAccountFields } from './services/connected-account-fields.ts';
 import displaysRouter from './routes/displays.js';
 import { pairingRouter } from './routes/displays.js';
 import { peopleRouter } from './routes/displays.js';
+import operatorsRouter from './routes/operators.js';
 import { displayMayAct } from './display-scopes.js';
 import { liveReceipt } from './middleware/live-receipt.ts';
 import { splitGuestMayReach } from './split-guest-scope.js';
@@ -815,6 +816,7 @@ app.use('/api/v1/people', personAvatarsRouter);
 // faellt durch in den Administrator-Router dahinter.
 app.use('/api/v1/displays', peopleRouter);
 app.use('/api/v1/displays', displaysRouter);
+app.use('/api/v1/operators', operatorsRouter);
 app.use('/api/v1/backup', backupRouter);
 app.use('/api/v1/system', systemRouter);
 app.use('/api/v1/housekeeping', housekeepingRouter);

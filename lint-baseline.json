@@ -120,6 +120,7 @@
  "server/routes/modules.js\toxlint/no-restricted-syntax/GET-AWAIT": 3,
  "server/routes/notes.js\toxlint/no-restricted-syntax/ERROR-TEXT": 1,
  "server/routes/notifications.js\toxlint/no-restricted-syntax/ERROR-TEXT": 1,
+ "server/routes/operators.js\toxlint/no-restricted-syntax/MEMBER-ORDER": 1,
  "server/routes/permissions.js\toxlint/no-restricted-syntax/ERROR-TEXT": 2,
  "server/routes/permissions.js\toxlint/no-restricted-syntax/GET-AWAIT": 1,
  "server/routes/permissions.js\toxlint/no-restricted-syntax/PEOPLE-LIST-ACTIVE": 1,
