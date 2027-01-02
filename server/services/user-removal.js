@@ -100,6 +100,7 @@ export const PRIVATE_USER_COLUMNS = new Set([
   'display_pairing_codes.user_id',
   'display_pairing_codes.created_by',
   'device_pairing_codes.user_id',
+  'operator_accounts.user_id', // what makes the account an operator (#2086), same exception as display_accounts.user_id
   // Die eigene Karteikarte: Kontakt und Geburtstag der Person selbst.
   'contacts.family_user_id',
   'birthdays.family_user_id',

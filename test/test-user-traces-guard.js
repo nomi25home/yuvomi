@@ -217,6 +217,7 @@ const SHARED_USER_COLUMNS = new Set([
   'note_category_assignments.assigned_by',
   'notes.created_by',
   'oauth_clients.created_by',
+  'operator_accounts.created_by',
   'outlook_accounts.owner_user_id',
   'pantry_items.created_by',
   'pantry_product_matches.confirmed_by',
