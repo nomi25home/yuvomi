@@ -131,6 +131,7 @@ assert.deepEqual(byId(EVERYONE), [...EVERYONE].reverse(), 'Vorbedingung: ids lau
 // Felder (authUserId, authRole, sessionModuleAccess) wie in server/index.js.
 // --------------------------------------------------------------------------
 
+/** @type {number | null} */
 let actor = ANNA;
 // At their real prefixes, in the mount order of server/index.js (#2810). In
 // server/index.js the general API limiter stands in front of the routers,
@@ -177,6 +178,11 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 test.after(() => server.close());
 
+/**
+ * @param {string} method
+ * @param {string} path
+ * @param {{ as?: number | null, body?: any, headers?: Record<string, string> }} [options]
+ */
 async function call(method, path, { as = ANNA, body, headers = {} } = {}) {
   actor = as;
   const res = await fetch(`${base}${path}`, {
@@ -460,7 +466,7 @@ test('operator: can be created, administers the household, and appears in no mem
     assert.equal(demoted.body.data.system_admin, false);
     const list = await call('GET', '/api/v1/operators');
     assert.equal(list.status, 200);
-    const row = list.body.data.find((r) => r.id === operatorId);
+    const row = list.body.data.find((/** @type {any} */ r) => r.id === operatorId);
     assert.equal(row.system_admin, false);
     assert.ok(row.last_signed_in_at, 'the list shows the sign-in too');
   } finally {
