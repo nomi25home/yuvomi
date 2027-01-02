@@ -210,6 +210,9 @@ export const ROWS = [
   ...middlewareRows('server/routes/permissions.js', '/api/v1/permissions', ADMIN_REQUIRED, [
     ['USE', '', ''],
   ]).map(useRow),
+  ...middlewareRows('server/routes/operators.js', '/api/v1/operators', ADMIN_REQUIRED, [
+    ['USE', '', ''],
+  ]).map(useRow),
   // The DMS router: until #2810 (group 8) eight inline gates, one per route.
   ...middlewareRows('server/routes/dms.js', '/api/v1/documents/dms', ADMIN_REQUIRED, [
     ['USE', '', '/accounts'],

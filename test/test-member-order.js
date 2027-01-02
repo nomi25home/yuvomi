@@ -185,6 +185,10 @@ test('migration 232 on an existing database (v231): runs, adds the column, leave
     );
     assert.deepEqual(old.prepare('SELECT id, username, display_name, deactivated_at FROM users ORDER BY id').all(), before, 'die Zeilen selbst sind unveraendert');
     // Und der Leser ordnet den Bestand wie vorher: nur die Mitglieder, nach Name.
+    // householdMemberSql() geht ueber jede Ausschlusstabelle, auch eine, die erst
+    // eine spaetere Migration anlegt (operator_accounts, #336) - der Leser selbst
+    // wird hier nicht mehr an v232 gepinnt, nur die Spalte oben war das.
+    dbmod.migrate(old, dbmod.MIGRATIONS);
     assert.deepEqual(
       members.listMemberOrder(old).map((row) => row.id),
       [idOf.Anna, idOf.Ben, idOf.Zoe],

@@ -1012,6 +1012,54 @@ main#component-root
                       box-sizing: border-box
                       user-select: none
                       font-style: italic
+              li
+                box-sizing: border-box
+                user-select: none
+                a.settings-shell__navigation-link
+                  display: flex
+                  box-sizing: border-box
+                  min-height: 40px
+                  padding-top: 8px
+                  padding-right: 12px
+                  padding-bottom: 8px
+                  padding-left: 12px
+                  border-top-left-radius: 10px
+                  border-top-right-radius: 10px
+                  border-bottom-right-radius: 10px
+                  border-bottom-left-radius: 10px
+                  align-items: center
+                  row-gap: 8px
+                  column-gap: 8px
+                  user-select: none
+                  color: rgb(99, 97, 91)
+                  font-size: 14px
+                  font-weight: 500
+                  line-height: 20.58px
+                  overflow-wrap: anywhere
+                  hyphens: auto
+                  cursor: pointer
+                  span.settings-shell__navigation-link-icon.vivid-mark
+                    display: grid
+                    box-sizing: border-box
+                    border-top-left-radius: 4px
+                    border-top-right-radius: 4px
+                    border-bottom-right-radius: 4px
+                    border-bottom-left-radius: 4px
+                    background-color: rgb(103, 112, 121)
+                    background-image: linear-gradient(rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 55%), none
+                    background-size: auto, auto
+                    background-position: 0% 0%, 0% 0%
+                    background-repeat: repeat, repeat
+                    flex-shrink: 0
+                    align-items: center
+                    justify-items: center
+                    user-select: none
+                    color: rgb(255, 255, 255)
+                    i.settings-shell__navigation-link-icon-glyph
+                      display: block
+                      box-sizing: border-box
+                      user-select: none
+                      font-style: italic
           section.settings-shell__navigation-group
             box-sizing: border-box
             margin-top: 20px
@@ -2326,6 +2374,72 @@ main#component-root
                   padding-right: 16px
                   padding-bottom: 8px
                   padding-left: 16px
+                  align-items: center
+                  row-gap: 12px
+                  column-gap: 12px
+                  grid-template-columns: 40px minmax(0px, 1fr) auto
+                  cursor: pointer
+                  span.settings-overview__row-mark.vivid-mark
+                    display: grid
+                    box-sizing: border-box
+                    min-width: auto
+                    min-height: auto
+                    border-top-left-radius: 10px
+                    border-top-right-radius: 10px
+                    border-bottom-right-radius: 10px
+                    border-bottom-left-radius: 10px
+                    background-color: rgb(103, 112, 121)
+                    background-image: linear-gradient(rgba(255, 255, 255, 0.35), rgba(0, 0, 0, 0) 55%), none
+                    background-size: auto, auto
+                    background-position: 0% 0%, 0% 0%
+                    background-repeat: repeat, repeat
+                    align-items: center
+                    justify-items: center
+                    color: rgb(255, 255, 255)
+                    i.settings-overview__row-mark-glyph
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-style: italic
+                  span.settings-overview__row-copy
+                    display: grid
+                    box-sizing: border-box
+                    min-height: auto
+                    row-gap: 4px
+                    column-gap: 4px
+                    span.settings-overview__row-title
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      font-weight: 600
+                    span.settings-overview__row-description
+                      display: block
+                      box-sizing: border-box
+                      min-width: auto
+                      min-height: auto
+                      color: rgb(99, 97, 91)
+                      font-size: 13px
+                      line-height: 16.9px
+                  i.settings-overview__row-chevron
+                    display: block
+                    box-sizing: border-box
+                    min-width: auto
+                    min-height: auto
+                    color: rgb(107, 103, 95)
+                    font-style: italic
+                a.settings-overview__row
+                  display: grid
+                  box-sizing: border-box
+                  min-height: 48px
+                  padding-top: 8px
+                  padding-right: 16px
+                  padding-bottom: 8px
+                  padding-left: 16px
+                  border-top-width: 1px
+                  border-top-style: solid
+                  border-top-color: rgb(237, 234, 227)
                   align-items: center
                   row-gap: 12px
                   column-gap: 12px

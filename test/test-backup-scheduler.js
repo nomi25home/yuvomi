@@ -285,6 +285,7 @@ describe('#2519: ein gescheiterter Lauf meldet sich bei den Admins', () => {
       CREATE TABLE housekeeping_workers (user_id INTEGER);
       CREATE TABLE split_expense_guest_users (user_id INTEGER);
       CREATE TABLE display_accounts (user_id INTEGER);
+      CREATE TABLE operator_accounts (user_id INTEGER);
       CREATE TABLE sync_config (key TEXT PRIMARY KEY, value TEXT, updated_at TEXT);
     `);
     const ins = db.prepare('INSERT INTO users (id, username, role, deactivated_at) VALUES (?, ?, ?, ?)');
@@ -713,6 +714,7 @@ describe('notifyAdmins(): the helper behind both messages (#2519)', () => {
       CREATE TABLE housekeeping_workers (user_id INTEGER);
       CREATE TABLE split_expense_guest_users (user_id INTEGER);
       CREATE TABLE display_accounts (user_id INTEGER);
+      CREATE TABLE operator_accounts (user_id INTEGER);
       CREATE TABLE sync_config (key TEXT PRIMARY KEY, value TEXT);
       INSERT INTO users (id, role) VALUES (1, 'admin'), (2, 'member');
     `);

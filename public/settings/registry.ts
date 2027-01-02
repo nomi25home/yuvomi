@@ -429,7 +429,7 @@ export const SETTINGS_SECTIONS = freezeEntries<SettingsSection>([
     labelKey: 'settings.pageOperators',
     descriptionKey: 'settings.pageOperatorsDescription',
     options: [
-      'settings.operatorCreateTitle',
+      'settings.operatorCreate',
     ],
     adminOnly: true,
     loader: () => import('/settings/pages/admin-operators.ts'),

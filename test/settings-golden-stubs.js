@@ -462,6 +462,20 @@ export const DISPLAYS = answering('/displays', {
   ]
 });
 
+/** GET /api/v1/operators: the seed operator, never signed in. */
+export const OPERATORS = answering('/operators', {
+  "data": [
+    {
+      "id": 9,
+      "username": "facility",
+      "display_name": "Facility Operator",
+      "system_admin": true,
+      "last_signed_in_at": null,
+      "created_at": "2026-03-09T09:30:08Z"
+    }
+  ]
+});
+
 /** GET /api/v1/system/diagnostics and GET /api/v1/version: one version, one Node, one platform, one uptime. */
 export const SYSTEM = [
   ...answering('/system/diagnostics', {
