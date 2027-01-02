@@ -741,7 +741,7 @@ main#component-root
               li
                 box-sizing: border-box
                 user-select: none
-                a.settings-shell__navigation-link.settings-shell__navigation-link--active
+                a.settings-shell__navigation-link
                   display: flex
                   box-sizing: border-box
                   min-height: 40px
@@ -753,14 +753,13 @@ main#component-root
                   border-top-right-radius: 10px
                   border-bottom-right-radius: 10px
                   border-bottom-left-radius: 10px
-                  background-color: rgb(243, 239, 254)
                   align-items: center
                   row-gap: 8px
                   column-gap: 8px
                   user-select: none
-                  color: rgb(108, 58, 237)
+                  color: rgb(99, 97, 91)
                   font-size: 14px
-                  font-weight: 600
+                  font-weight: 500
                   line-height: 20.58px
                   overflow-wrap: anywhere
                   hyphens: auto
